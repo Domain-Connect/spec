@@ -589,7 +589,7 @@ JSON key::: `"version"`
 Type::: `"Integer"`
 
 (OPTIONAL)
-If present this represents a version of the template and SHOULD be changed with each update of the template content. This opaque value is mainly informational to improve communication and transparency between providers. +
+If present this represents a version of the template. A Service Provider MUST change the value with each update of the template content. The DNS Provider discloses the value through <<query-supported-template>>, so that a Service Provider can adapt its apply requests to the version a DNS Provider holds (see <<ops-template-lifecycle>>). +
 
 The value MUST conform to the `dc-version` syntax (see <<terminology>>). +
 
@@ -1729,7 +1729,7 @@ The value MUST conform to the `dc-id` syntax (see <<terminology>>).
 --
 
 Returning a status of 200 without a body indicates the template is supported.
-The DNS Provider MAY disclose the version of the template in a JSON object with field `"version"` (see: <<template-definition, version field>> or the full JSON object of deployed template.
+The DNS Provider SHOULD disclose the version of the template, where the template defines one, in a JSON object with field `"version"` (see <<template-definition, version field>>), or return the full JSON object of the deployed template.
 
 The Service Provider MUST ignore any JSON property in this response that it does not recognize. The presence of such a property MUST NOT cause the response to be treated as an error. Where the DNS Provider returns the full template object, the rules of <<template-property-extensibility,format=title>> and <<template-record-extensibility,format=title>> apply to it.
 
@@ -1754,7 +1754,7 @@ Returning a status of 404 indicates the template is not supported.
 |Success
 |2xx
 |A response of an http status code of 2xx indicates that the
-call was successful. The response OPTIONALLY contains the version or template.
+call was successful. The response contains the version or template as described above.
 
 |Not Found
 |404
@@ -1889,7 +1889,7 @@ The value MUST conform to the `"state"` syntax (see <<terminology>>).
 Request Parameter::: `"properties"`
 
 (REQUIRED) Variable values to be substituted into the template.
-Each parameter name MUST correspond to a variable name defined in the template and MUST conform to the `variable-name` syntax (see <<terminology>>). +
+Each parameter name MUST conform to the `variable-name` syntax (see <<terminology>>). A DNS Provider MUST ignore a name/value pair whose name does not correspond to a variable defined in the version of the template it holds. This allows a Service Provider to supply the variables of more than one version of a template (see <<ops-template-lifecycle>>). +
 
 Each parameter value MUST conform to the `dc-prop-value` syntax (see <<terminology>>),
 using the DNS presentation format <<RFC9499>>. +
@@ -2471,6 +2471,8 @@ A DNS Provider deploys Domain Connect by serving the `"_domainconnect"` record, 
 
 Deployment is incremental. Templates are onboarded one at a time, and a DNS Provider decides per zone whether to offer Domain Connect (see <<dns-provider-discovery>>).
 
+A Service Provider can restrict the DNS Providers it works with, for example to an allow list of DNS Providers whose flows it has tested. Such a restriction limits the adoption of the protocol and fragments the user experience, because users of DNS Providers outside the list fall back to manual configuration. A Service Provider that maintains such a list benefits from reviewing its discovery logs regularly (see <<ops-security-operations>>) and adding the DNS Providers its users rely on. It is likewise beneficial for DNS Providers to publish contact information for integration inquiries, so that Service Providers can arrange to test the flows.
+
 The defaults of the template format and of public key publication favor conservative behavior. For example, records are essential unless marked otherwise (see <<essential-records>>), and unsigned apply requests are treated as susceptible to phishing (see <<user_authorization_of_changes>>). Discovery and verification of changes have default limits and timers (see <<sec-discovery-record>> and <<verification-of-changes>>).
 
 The values in effect remain observable: the zone content in public DNS, and the deployed template version through <<query-supported-template>>.
@@ -2533,7 +2535,7 @@ A Service Provider can monitor the service as the user experiences it by measuri
 [[ops-fault-management]]
 === Fault Management
 
-Faults are reported per request. Discovery failures surface as invalid or missing `"_domainconnect"` records, or as a Settings End-Point that does not serve the zone (see <<dns-provider-discovery>>). Apply failures are returned through the error redirect of <<sync-apply-error-response>>, which carries a machine-readable error code. The protocol defines no notifications. A failure that occurs after the user has consented, for example a queued change that never reaches the authoritative servers, is detected only by verification of the zone content (see <<verification-of-changes>>). Messages and templates are validated against the syntax in <<terminology>> and the rules of each section, so a faulty message can be distinguished from a valid one.
+Faults are reported per request. Discovery failures surface as invalid or missing `"_domainconnect"` records, or as a Settings End-Point that does not serve the zone (see <<dns-provider-discovery>>). Apply failures are returned through the error redirect of <<sync-apply-error-response>>, which carries a machine-readable error code. The protocol defines no notifications. A failure that occurs after the user has consented, for example a queued change that never reaches the authoritative servers, is detected only by verification of the zone content (see <<verification-of-changes>>). Messages and templates are validated against the syntax in <<terminology>> and the rules of each section, so a faulty message can be distinguished from a valid one. The means to isolate a faulty party are described in <<ops-template-lifecycle>>.
 
 To debug a failed interaction, a Service Provider combines the error code and description of the error redirect, the `"nameServers"` comparison and the template version reported by <<query-supported-template>> with the zone content observed in DNS. The protocol carries no identifier that correlates a request across both parties. The `"state"` parameter correlates the error redirect with the request only for the Service Provider.
 
@@ -2556,6 +2558,19 @@ The protocol defines no accounting. Usage statistics, for example the number of 
 The local policies of a DNS Provider cover the accepted range or set of TTL values (see <<ttl-record>>), the record types supported in addition to those required (see <<template-record>>), the handling of SPF record merging (see <<spf-record-merging>>), whether applied template state is maintained (see <<template-application>>), local capabilities and limits checked during conflict detection (see <<conflict-detection>>), and the amount of detail disclosed to the user during authorization (see <<user_authorization_of_changes>>).
 
 The DNS zone is the persistent result of template application. Applied template state, where maintained, is internal to the DNS Provider. The cases in which a DNS Provider alters the records requested by a template are limited to those defined in this document: TTL adjustment and reconciliation, SPF record merging, and sharing of identical records (see <<identical-records>>). Re-application and group filtering define how a zone moves from one applied configuration to another (see <<template-application>>).
+
+[[ops-template-lifecycle]]
+=== Template Lifecycle
+
+A Service Provider updates a template by submitting a new version for onboarding, which is reviewed as described in <<sec-template-onboarding>>. The new version carries a changed `"version"` value (see <<template-definition>>). An update does not change template instances already applied. It takes effect for apply requests received after the DNS Provider deploys it. Instances reflect the new version only when the user applies the template again, which replaces the instance (see <<template-application>>).
+
+Updates reach DNS Providers at different times, so different DNS Providers can hold different versions of a template for a while. A Service Provider determines the version a DNS Provider holds through <<query-supported-template>> and builds its apply requests for that version. Where the version cannot be determined, changes that reuse the existing variables are preferred. A new variable can be added if the Service Provider supplies it in every request, because a DNS Provider holding the earlier version ignores it (see <<apply-template-params>>). A variable is replaced the same way: the Service Provider supplies both the new and the deprecated variable until every DNS Provider holds the new version.
+
+The protocol defines no deprecation state for a template. A Service Provider that discontinues a template asks the DNS Providers to remove it as part of the out-of-band relationship. A DNS Provider can also withdraw a template on its own, for example when the Service Provider is compromised or the template is abused. Once a template is withdrawn, <<query-supported-template>> reports it as not supported and apply requests for it fail (see <<sync-apply-error-response>>). Withdrawal leaves the records already applied in place, because they are ordinary records in a zone controlled by the user. The audit log described in <<ops-security-operations>> identifies the affected zones.
+
+The protocol defines no operation that removes an applied template. A user disconnects a service through the interface of the DNS Provider, by removing the template instance where applied template state is maintained, or its records otherwise. An instance can also be removed by conflict resolution when another template is applied (see <<conflict-detection>>). A Service Provider cannot remove records through this protocol.
+
+Withdrawal of a template and revocation of a signing key (see <<ops-key-management>>) are the means to isolate a faulty or compromised party. A Service Provider can in turn stop offering Domain Connect for a DNS Provider, for example by removing it from its allow list (see <<ops-deployment>>), and direct users to configure the records manually.
 
 [[ops-key-management]]
 === Key Management
@@ -3197,7 +3212,8 @@ The authors wish to thank the following persons for their feedback and suggestio
 
 [toc=exclude,numbered=false]
 === Change from draft-ietf-dconn-domainconnect-04 to -05
-- Added <<operational-considerations,format=title>>, stating the management model, summarizing the operational aspects of the protocol, describing the migration of existing <<DC-SPEC>> deployments, and bounding the scale of its protocol elements, with default limits and timers for discovery, template retrieval and verification of changes, and back-off from overloaded DNS Provider end-points, and guidance on audit logging, indicators of attack and protection of log data.
+- Added <<operational-considerations,format=title>>, stating the management model, summarizing the operational aspects of the protocol, describing the migration of existing <<DC-SPEC>> deployments, and bounding the scale of its protocol elements, with default limits and timers for discovery, template retrieval and verification of changes, and back-off from overloaded DNS Provider end-points, and guidance on audit logging, indicators of attack and protection of log data, and on the update, withdrawal and removal of templates.
+- Required a changed template version with each update, recommended that DNS Providers disclose it, and required DNS Providers to ignore apply variables not defined in the template version they hold.
 - Specified that a DNS Provider ignores a signature on an apply request for a template that does not require signing.
 - Added guidance on rollover, revocation and retention of Service Provider signing keys, advised against replacing a key at an existing host name, limited how long a DNS Provider uses a retrieved key, and made the default signature algorithm and key format the set that implementations must support.
 

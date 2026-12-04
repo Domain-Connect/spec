@@ -788,6 +788,19 @@ Type::: `"Array of Template Records"`
 (REQUIRED) A list of records for the template.
 --
 
+[newline=true]
+`"Test Cases"`::
++
+--
+[horizontal]
+JSON key::: `"testCases"`
+Type::: `"Array of Template Test Cases"`
+
+(OPTIONAL) A list of test cases for the template. Each test case gives sample apply parameters and the records the template is expected to produce from them (see <<template-test-case>>). +
+
+Test cases have no effect on template application. The DNS Provider MUST NOT use them when applying the template.
+--
+
 [[template-property-extensibility]]
 ==== Template Property Extensibility
 
@@ -1172,6 +1185,125 @@ An implementation MUST ignore any record field it does not recognize, and MUST i
 The `"crit"` record field (see <<record-crit>>) overrides this default for the fields it lists: if an implementation does not understand and cannot process one or more of those fields, it MUST reject the template and MUST NOT apply it. Rejection applies to the template as a whole, not only to the record carrying the `"crit"` field, because a partially applied template would leave the service configured incorrectly. A listed name that does not correspond to a field present in the record is by definition understood.
 
 An example of vendor-specific record fields and a record-level `"crit"` field is given in <<example-vendor-extensions>>.
+
+[[template-test-case]]
+=== Template Test Case
+
+A template test case describes one application of the template with sample input, together with the Rendered Record Set (see <<steps-to-apply>>) that this application is expected to produce. It allows a DNS Provider to verify, without a DNS zone and without involvement of the Service Provider, that its processing of the template matches the result intended by the template author.
+
+A test case covers the processing steps which depend only on the template and the apply parameters: group filtering (see <<group-filtering>>), variable substitution (see <<variable-substitution>>) and host name rendering (see <<host-name-rendering>>). Conflict detection, conflict resolution and the computation of Computed Record Types depend on the content of the target zone and on DNS Provider policy, and are not covered by test cases.
+
+Each test case MUST contain the following elements unless otherwise specified.
+
+Properties of the template test case definition:
+
+[newline=true]
+`"Description"`::
++
+--
+[horizontal]
+JSON key::: `"description"`
+Type::: `"String"`
+
+(OPTIONAL) A textual description of the test case, intended for developer reference. This value is not intended for display to the end user. +
+
+The value MUST conform to the `dc-description-text` syntax (see <<terminology>>).
+--
+
+[newline=true]
+`"Domain"`::
++
+--
+[horizontal]
+JSON key::: `"domain"`
+Type::: `"String"`
+
+(REQUIRED) The value of the `"domain"` apply parameter (see <<apply-template-params>>) for this test case. +
+
+The value MUST conform to the `domain-name` syntax (see <<terminology>>).
+--
+
+[newline=true]
+`"Host"`::
++
+--
+[horizontal]
+JSON key::: `"host"`
+Type::: `"String"`
+
+(OPTIONAL) The value of the `"host"` apply parameter (see <<apply-template-params>>) for this test case. An empty value or absence of this property indicates the Zone Apex. +
+
+When present, the value MUST be a single name conforming to `domain-name` (see <<terminology>>) or an empty string.
+--
+
+[newline=true]
+`"Group ID"`::
++
+--
+[horizontal]
+JSON key::: `"groupId"`
+Type::: `"String"`
+
+(OPTIONAL) The value of the `"groupId"` apply parameter (see <<apply-template-params>>) for this test case. Absence of this property indicates an apply request without the `"groupId"` parameter. +
+
+The value MUST conform to the `dc-id-list` syntax (see <<terminology>>).
+--
+
+[newline=true]
+`"Variables"`::
++
+--
+[horizontal]
+JSON key::: `"variables"`
+Type::: `"Object"`
+
+(OPTIONAL) The Name/Value Pairs supplied to the apply request for this test case, as a JSON object with one member per named variable. +
+
+Each member name MUST conform to the `variable-name` syntax (see <<terminology>>), and each member value MUST be a JSON string. A value MUST be given for every named variable referenced in the records active for this test case. The built-in variables (see <<special-variables>>) MUST NOT be given here, as they are derived from `"domain"` and `"host"`.
+--
+
+[newline=true]
+`"Expected Records"`::
++
+--
+[horizontal]
+JSON key::: `"expectedRecords"`
+Type::: `"Array of String"`
+
+(REQUIRED) The Rendered Record Set the template is expected to produce for this test case. Each entry is one resource record in presentation format (see <<terminology>>) on a single line, consisting of the absolute owner name, the TTL, the class `"IN"`, the type mnemonic and the RDATA. +
+
+Records of a Computed Record Type are not listed. The order of the entries is not significant. The array MAY be empty when no record of a Fully Specified or Generic Record Type is active for the test case.
+--
+
+Test case properties follow the naming rules of template properties (see <<template-property-extensibility>>). An implementation MUST ignore any test case property it does not recognize.
+
+[[test-case-verification]]
+==== Test Case Verification
+
+A DNS Provider verifies a test case as follows:
+
+. If the template's `"hostRequired"` property is `"true"` and the test case has no `"host"` or an empty `"host"`, the test case is invalid.
+. Determine the active records by group filtering (see <<group-filtering>>) with the test case's `"groupId"`.
+. Resolve the variables of the active records with the test case's `"domain"`, `"host"` and `"variables"` (see <<variable-substitution>>), and render the owner names (see <<host-name-rendering>>), producing the Rendered Record Set.
+. Leave out the records of Computed Record Types.
+. Compare the remaining records with the `"expectedRecords"` of the test case.
+
+The test case passes when every expected record equals exactly one rendered record, and every rendered record equals exactly one expected record. Two records are equal when their owner names, TTLs, classes, types and RDATA are equal, where:
+
+* owner names and domain names within RDATA are compared as absolute names and without regard to case, following <<RFC1035>>
+* RDATA is compared after conversion from presentation format to its wire format, so that differences in the presentation of the same value are not significant
+* the RDATA of `"TXT"` records is compared as the concatenation of its character-strings, since the division of a long value into character-strings is left to the DNS Provider
+
+A test case which is invalid, or which cannot be processed because of an error in any of the steps above, fails.
+
+A failing test case indicates that the DNS Provider's processing of the template differs from the result intended by the Service Provider, or that the test case itself is wrong. A DNS Provider SHOULD resolve every failing test case with the Service Provider before onboarding the template (see <<sec-template-onboarding>>).
+
+[[test-case-considerations]]
+==== Test Case Considerations
+
+A Service Provider SHOULD include at least one test case in each template. Test cases SHOULD together activate every record of the template at least once. It is RECOMMENDED to include one test case applied to the Zone Apex and one applied to a Sub Domain, unless `"hostRequired"` is set, and one test case per value of `"groupId"` used in the template.
+
+Templates are published and shared between DNS Providers. Test case values MUST NOT contain personal data, credentials or other values of a real deployment. Domain names SHOULD be taken from the names reserved for documentation <<RFC2606>>, and IP addresses from the ranges reserved for documentation <<RFC5737>> <<RFC3849>>.
 
 === Template Considerations
 
@@ -2461,6 +2593,8 @@ DNS Providers therefore treat template onboarding as a trust decision rather tha
 
 * MUST re-apply these checks when an onboarded template is updated, since a subsequent `"version"` of an accepted template may widen its scope or alter its display fields.
 
+Test cases carried in a template (see <<template-test-case>>) are part of the same untrusted submission. A passing test case shows only that the DNS Provider renders the template as its author intended; it does not show that the resulting records are appropriate for the service. Verification of test cases MUST NOT replace the review of the records described above.
+
 [#iana]
 == IANA Considerations
 
@@ -2827,6 +2961,11 @@ The following properties from this specification constitute the initial contents
 |Active
 |IETF Standard
 |This document
+
+|`"testCases"`
+|Active
+|IETF Standard
+|This document
 |=======================================================================
 
 [[iana-record-fields]]
@@ -3008,7 +3147,8 @@ The authors wish to thank the following persons for their feedback and suggestio
 
 [toc=exclude,numbered=false]
 === Change from draft-ietf-dconn-domainconnect-04 to -05
-... replace with the first entry on -05 ...
+- Added the `"testCases"` template property and <<template-test-case,format=title>>, carrying sample apply parameters and the expected Rendered Record Set, so that DNS Providers can verify their processing of a template during onboarding.
+- Added the `"testCases"` property to the IANA "Domain Connect Template Properties" registry in <<iana-template-properties,format=title>>.
 
 [toc=exclude,numbered=false]
 === Change from draft-ietf-dconn-domainconnect-03 to -04
@@ -3143,6 +3283,9 @@ The authors wish to thank the following persons for their feedback and suggestio
 
 [bibliography,normative=false]
 == Informative References
+* [[[RFC2606,RFC 2606]]] Eastlake 3rd, D. and A. Panitz, "Reserved Top Level DNS Names", IETF, DOI 10.17487/RFC2606, BCP 32, RFC 2606, June 1999, <https://www.rfc-editor.org/info/rfc2606>.
+* [[[RFC3849,RFC 3849]]] Huston, G., Lord, A., and P. Smith, "IPv6 Address Prefix Reserved for Documentation", IETF, DOI 10.17487/RFC3849, RFC 3849, July 2004, <https://www.rfc-editor.org/info/rfc3849>.
+* [[[RFC5737,RFC 5737]]] Arkko, J., Cotton, M., and L. Vegoda, "IPv4 Address Blocks Reserved for Documentation", IETF, DOI 10.17487/RFC5737, RFC 5737, January 2010, <https://www.rfc-editor.org/info/rfc5737>.
 * [[[RFC6839,RFC 6839]]] Hansen, T. and A. Melnikov, "Additional Media Type Structured Syntax Suffixes", IETF, DOI 10.17487/RFC6839, RFC 6839, January 2013, <https://www.rfc-editor.org/info/rfc6839>.
 
 // Documentation of asciibib: https://www.relaton.org/asciibib/
@@ -3350,6 +3493,94 @@ This example shows a template using vendor-specific extensions at both the templ
 }
 ----
 ====
+
+[[example-test-cases]]
+=== Example: Template Test Cases
+
+This example shows a template carrying test cases (see <<template-test-case>>):
+
+.Template with test cases example
+====
+[source,json]
+----
+{
+    "providerId": "example.com",
+    "providerName": "Example Web Hosting",
+    "serviceId": "website",
+    "serviceName": "Example Website",
+    "version": 1,
+    "records": [
+        {
+            "type": "A",
+            "groupId": "web",
+            "host": "@",
+            "pointsTo": "%ip%",
+            "ttl": 600
+        },
+        {
+            "type": "CNAME",
+            "groupId": "web",
+            "host": "www",
+            "pointsTo": "@",
+            "ttl": 600
+        },
+        {
+            "type": "TXT",
+            "groupId": "verify",
+            "host": "@",
+            "data": "example-verify=%token%",
+            "ttl": 600
+        },
+        {
+            "type": "SPFM",
+            "host": "@",
+            "spfRules": "include:spf.example.net"
+        }
+    ],
+    "testCases": [
+        {
+            "description": "Zone Apex, all groups",
+            "domain": "example.com",
+            "variables": {
+                "ip": "192.0.2.1",
+                "token": "abc123"
+            },
+            "expectedRecords": [
+                "example.com. 600 IN A 192.0.2.1",
+                "www.example.com. 600 IN CNAME example.com.",
+                "example.com. 600 IN TXT \"example-verify=abc123\""
+            ]
+        },
+        {
+            "description": "Sub Domain, web group only",
+            "domain": "example.com",
+            "host": "app",
+            "groupId": "web",
+            "variables": {
+                "ip": "198.51.100.7"
+            },
+            "expectedRecords": [
+                "app.example.com. 600 IN A 198.51.100.7",
+                "www.app.example.com. 600 IN CNAME app.example.com."
+            ]
+        },
+        {
+            "description": "Zone Apex, verify group only",
+            "domain": "example.com",
+            "groupId": "verify",
+            "variables": {
+                "token": "abc123"
+            },
+            "expectedRecords": [
+                "example.com. 600 IN TXT \"example-verify=abc123\""
+            ]
+        }
+    ]
+}
+----
+====
+
+The `"SPFM"` record carries no `"groupId"` and is therefore active in every test case, but as a Computed Record Type it is not listed in `"expectedRecords"`. The second and third test cases supply only the variables referenced by the records of the selected group.
 
 === Example: Template application to DNS Zone and Conflict Resolution
 

@@ -186,7 +186,7 @@ Basis for the defaults added for TODO items 5 and 6. No IETF document defines de
 
 ---
 
-## 7. Status of the lowercase "must" items and reduction pass (2026-11-27)
+## 7. Status of the lowercase "must" items (2026-11-27)
 
 BCP -09 has only two BCP 14 MUSTs (§3.1 section present ✅, §3.2 boilerplate not used ➖). Lowercase "must" items and their status:
 
@@ -203,7 +203,5 @@ BCP -09 has only two BCP 14 MUSTs (§3.1 section present ✅, §3.2 boilerplate 
 | §5.8 | Syslog must be secured | 3.25 | ✅ (2026-11-27) logs protected against unauthorized access, retention limited |
 | §6 | Leverage existing tools | 4.1 | ✅ (minimal) |
 | §6.1 | AI tooling implications | 4.4 | ✅ |
-
-The whole Operational Considerations section was then shortened by removing restatements of normative text and meta sentences (from 2452 to 1903 words, including the new paragraphs): intro, management model, deployment, migration, network impact, limits on scale and configuration management. The trust-model template-size paragraph lost one redundant sentence. The rfc5706bis reference now cites -09. The existing Change History bullet still covers the section.
 
 Still open (should-level): 2.2 (`txtConflictMatchingMode` default rationale), 2.10 (TLS, DNSSEC), 3.11 (liveness), 3.19 (NFC), 3.21 (performance of conflict detection), 3.27 (role-based access), 2.21 and TODO 12 (English `error_description` rationale).

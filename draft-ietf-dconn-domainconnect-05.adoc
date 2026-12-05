@@ -2461,6 +2461,15 @@ DNS Providers therefore treat template onboarding as a trust decision rather tha
 
 * MUST re-apply these checks when an onboarded template is updated, since a subsequent `"version"` of an accepted template may widen its scope or alter its display fields.
 
+[[sec-signature-replay]]
+=== Signature Replay Across Templates
+
+The signature on a synchronous apply request (see <<signing-procedure>>) covers the request parameters but not the `"providerId"` and `"serviceId"` in the URL path. A request signed for one template therefore also verifies for another template whose `"syncPubKeyDomain"` serves the same public key at the host named by the `"key"` parameter. The DNS Provider then applies the other template if every variable it references is present in the request (see <<variable-substitution>>), and ignores the parameters it does not reference. A template that references no variables other than the built-in variables (see <<special-variables>>) can be applied with any such request. The user sees a signed request, without the warnings described in <<user_authorization_of_changes>>, for a template the Service Provider did not sign the request for. The user still has to authorize the change.
+
+Therefore, Service Providers SHOULD NOT let two templates share a signing key when a request for one can satisfy the other. The simplest way to meet this is a distinct key for each template, published under a distinct `"syncPubKeyDomain"`. Publishing the same key under another name, for example through a CNAME, does not provide this separation. Neither does a different `"key"` host name within a shared `"syncPubKeyDomain"`, because the DNS Provider looks up the key named in the signed request under the target template's `"syncPubKeyDomain"`. Using variable names that the other template does not reference is another method of preventing signature replay, in case that both reference variables.
+
+During template onboarding (see <<sec-template-onboarding>>), DNS Providers SHOULD check whether a template shares its `"syncPubKeyDomain"` with other templates of the same Service Provider and, if so, whether a request for one could satisfy another.
+
 [#iana]
 == IANA Considerations
 
@@ -2897,11 +2906,9 @@ This coupling ensures that a Domain Connect record type name that does not (yet)
 
 In addition, IANA is requested to update the "Reference" of the "Resource Record (RR) TYPEs" registry to cite this document alongside the existing references:
 
-[quote]
-____
-OLD: [RFC6895][RFC1035] +
-NEW: [RFC6895][RFC1035][This document]
-____
+[horizontal,spacing=compact]
+OLD:: [RFC6895][RFC1035]
+NEW:: [RFC6895][RFC1035][This document]
 
 This records, on the DNS side, the obligation to consult the "Domain Connect Fully Specified Record Types" registry described above.
 
@@ -3002,13 +3009,14 @@ The authors wish to thank the following persons for their feedback and suggestio
 - Peter Thomassen
 - Paul Hoffmann
 - Arnt Gulbrandsen
+- Ziyue Dang
 
 [removeInRFC=true,toc=include,numbered=false]
 == Change History
 
 [toc=exclude,numbered=false]
 === Change from draft-ietf-dconn-domainconnect-04 to -05
-... replace with the first entry on -05 ...
+- Added <<sec-signature-replay,format=title>> to <<security-considerations,format=title>>.
 
 [toc=exclude,numbered=false]
 === Change from draft-ietf-dconn-domainconnect-03 to -04

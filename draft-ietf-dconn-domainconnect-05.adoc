@@ -361,8 +361,6 @@ Service Providers are not assumed to be trusted by default. A malicious actor ma
 
 Templates define and restrict the permitted scope of DNS modifications. By fixing the records that a Service Provider may affect, templates ensure that no changes beyond the approved scope can be applied.
 
-As part of its template acceptance policy, a DNS Provider MAY limit the number of records in a template and the size of a template. A DNS Provider SHOULD accept templates of at least 20000 octets in their JSON serialization. A Service Provider SHOULD NOT create templates larger than 20000 octets, because a larger template risks rejection during onboarding. Such limits are enforced during onboarding by rejecting the template, so they do not cause apply requests for an onboarded template to fail.
-
 [[versioning]]
 === Protocol Versioning and Extensibility
 
@@ -589,7 +587,7 @@ JSON key::: `"version"`
 Type::: `"Integer"`
 
 (OPTIONAL)
-If present this represents a version of the template. A Service Provider MUST change the value with each update of the template content. The DNS Provider discloses the value through <<query-supported-template>>, so that a Service Provider can adapt its apply requests to the version a DNS Provider holds (see <<ops-template-lifecycle>>). +
+If present this represents a version of the template. A Service Provider MUST change the value with each update of the template content which changes template's function.  +
 
 The value MUST conform to the `dc-version` syntax (see <<terminology>>). +
 
@@ -1200,6 +1198,11 @@ For example, say a Service Provider requires a CNAME of one of three values for 
 
 The value in the template could simply contain `"%servercluster%"`, and the fully qualified string passed in. Alternatively, the value in the template could contain `"s%var%.example.com"` and a value of `"01"`, `"02"`, or `"03"` passed in. By placing more fixed data into the template, the template is less prone to error or misuse and allows better review of intent by the DNS Provider when onboarding the template.
 
+[[template-onboarding-considerations]]
+==== Template Onboarding Considerations
+
+As part of its template acceptance policy, a DNS Provider MAY limit the number of records in a template and the size of a template. A DNS Provider SHOULD accept templates of at least 20000 octets in their JSON serialization. A Service Provider SHOULD NOT create templates larger than 20000 octets, because a larger template risks rejection during onboarding. Such limits are enforced during onboarding by rejecting the template, so they do not cause apply requests for an onboarded template to fail.
+
 [[pubkey-publication]]
 === Public Key Publication
 
@@ -1310,14 +1313,7 @@ the same host therefore belong to the same key: the values `"a"` and
 `"t"` MUST be equal across them, and their `"d"` fragments MUST have
 distinct `"p"` indices.
 
-A DNS Provider MAY limit the number of fragments it reassembles. If a
-key exceeds that limit, signature verification fails and the request is
-rejected as described in <<sig-verification>>. A Service Provider SHOULD
-therefore publish a key in as few fragments as DNS record size limits
-allow. A key split into more fragments than necessary risks the
-rejection of all signed apply requests by DNS Providers that apply such
-a limit, and enlarges the DNS response, which can force a fallback from
-UDP to TCP.
+A DNS Provider MAY limit the number of fragments it reassembles. If a key exceeds that limit, signature verification fails and the request is rejected as described in <<sig-verification>>. A Service Provider SHOULD therefore publish a key in as few fragments as DNS record size limits allow. A key split into more fragments than necessary risks the rejection of all signed apply requests by DNS Providers that apply such a limit, and enlarges the DNS response, which can force a fallback from UDP to TCP.
 
 Given the public key (line breaks for brevity):
 [source]
@@ -1741,7 +1737,7 @@ returns the full template object in the response body, it MUST set the
 (see <<iana-media-type>>). A DNS Provider that does not return the full
 template object responds as described above.
 
-A Service Provider that requests the full template object SHOULD accept a response body of at least 20000 octets, the template size that DNS Providers accept during onboarding (see <<trust-model>>). With a smaller limit, the Service Provider can fail to retrieve a template that a DNS Provider has onboarded.
+A Service Provider that requests the full template object SHOULD accept a response body of at least 20000 octets, the template size that DNS Providers accept during onboarding (see <<template-onboarding-considerations>>). With a smaller limit, the Service Provider can fail to retrieve a template that a DNS Provider has onboarded.
 
 Returning a status of 404 indicates the template is not supported.
 
@@ -1788,7 +1784,7 @@ extensions*}{&sig,key}
 
 This is the URL, where the user agent is directed to apply a template to a dns zone the user controls. It is redirected to or linked from the Service Provider to start the synchronous Domain Connect Protocol.
 
-User agents and intermediaries limit the length of the URLs they handle. In line with Section 4.1 of <<RFC9110>>, a DNS Provider SHOULD accept Apply Template URLs of at least 8000 octets, and a Service Provider SHOULD NOT construct longer ones. A DNS Provider that receives an Apply Template URL longer than it supports MUST reject the request. If it can still obtain a valid `"redirect_uri"` from the request, it signals the error `"invalid_request"` as described in <<sync-apply-error-response>>. Otherwise it MAY respond with the HTTP status code 414 (URI Too Long) defined in Section 15.5.15 of <<RFC9110>>.
+User agents and intermediaries limit the length of the URLs they handle. In line with Section 4.1 of <<RFC9110>>, a DNS Provider SHOULD accept Apply Template URLs of at least 8000 octets, and a Service Provider SHOULD NOT construct longer ones. A DNS Provider that receives an Apply Template URL longer than it supports MUST reject the request. If it can still obtain a valid and complete `"redirect_uri"` from the request, it signals the error `"invalid_request"` as described in <<sync-apply-error-response>>. Otherwise it MAY respond with the HTTP status code 414 (URI Too Long) defined in Section 15.5.15 of <<RFC9110>>.
 
 [[apply-template-params]]
 ==== Parameters/properties
@@ -1889,7 +1885,7 @@ The value MUST conform to the `"state"` syntax (see <<terminology>>).
 Request Parameter::: `"properties"`
 
 (REQUIRED) Variable values to be substituted into the template.
-Each parameter name MUST conform to the `variable-name` syntax (see <<terminology>>). A DNS Provider MUST ignore a name/value pair whose name does not correspond to a variable defined in the version of the template it holds. This allows a Service Provider to supply the variables of more than one version of a template (see <<ops-template-lifecycle>>). +
+Each parameter name MUST conform to the `variable-name` syntax (see <<terminology>>). +
 
 Each parameter value MUST conform to the `dc-prop-value` syntax (see <<terminology>>),
 using the DNS presentation format <<RFC9499>>. +
@@ -2072,14 +2068,18 @@ IP=192.168.42.42&vnd.example.dryRun=1&crit=vnd.example.dryRun
 ====
 
 
+[[sync-apply-request]]
 ==== Template Apply Request
 
 The Service Provider initiates the synchronous flow by directing the user agent to the Apply Template URL (see <<apply-template-url>>), constructed as specified in <<apply-template-params>>.
 
 The DNS Provider validates the request to ensure that all required parameters are present and valid. This includes also verification of request signature (see <<sig-verification>> below).
 
-If the request is valid, the DNS Provider authenticates the user, validates user's authorization to modify the DNS zone, obtains authorization to apply the template to the DNS and finally applies the changes. This process is described in <<template-application>>.
+A variable is required when a `named-variable` expression referencing it appears in a template field of an active record (see <<group-filtering>>). The built-in variables (see <<special-variables>>) are not subject to this rule. If the request does not supply a name/value pair for every required variable, the DNS Provider MUST reject the request and MUST NOT apply the template. It signals the error `"invalid_request"` as described in <<sync-apply-error-response>>. A name/value pair with an empty value supplies the variable. The resolved field value is then validated against the syntax of its field.
 
+A DNS Provider MUST ignore a name/value pair whose name does not correspond to a variable defined in the version of the template it holds. This allows a Service Provider to supply the variables of more than one version of a template (see <<ops-template-lifecycle>>).
+
+If the request is valid, the DNS Provider authenticates the user, validates user's authorization to modify the DNS zone, obtains authorization to apply the template to the DNS and finally applies the changes. This process is described in <<template-application>>.
 
 [[sig-verification]]
 ==== Signature Verification
@@ -2189,7 +2189,7 @@ Only active records (as determined by group filtering, see <<group-filtering>>) 
 
 Variables are only allowed in template fields of type string, therefore the input field values from the template MUST be decoded from JSON string encoding before variable substitution.
 
-Variables are replaced in the template fields in the order they are found. If a variable is not found in the input, the processing MUST fail. After a variable is replaced, only the remaining string is used for further variable substitution.
+Variables are replaced in the template fields in the order they are found. If a variable is not found in the input, the processing MUST fail (see <<sync-apply-request>>). After a variable is replaced, only the remaining string is used for further variable substitution.
 
 The result of the processing MAY still contain strings containing variable expressions coming from Input Values of variable substitution. The processing MUST NOT fail in this case, and the variable expressions MUST be left as is without any further processing.
 
@@ -2446,7 +2446,7 @@ Examples of template processing are in <<examples>>.
 [[operational-considerations]]
 == Operational Considerations
 
-This section follows the guidelines of <<I-D.ietf-opsawg-rfc5706bis>>. It summarizes considerations specified elsewhere in this document, and lists the topics that do not apply in <<ops-not-applicable>>.
+This section follows the guidelines of <<I-D.ietf-opsawg-rfc5706bis>>.
 
 [[ops-management-model]]
 === Management Model
@@ -2460,16 +2460,16 @@ Domain Connect is an application-layer provisioning protocol, not a network mana
 * the applied template state, where a DNS Provider maintains it (see <<template-application>>);
 * the local policies of a DNS Provider that govern template application (see <<ops-configuration>>).
 
-Each entity is managed by the party that owns it, through interfaces of its own. Templates reach the DNS Provider through out-of-band onboarding (see <<sec-template-onboarding>>). How the resulting zone changes reach the authoritative servers is outside the scope of this document.
+Each entity is managed by the party that owns it, through interfaces of its own. Templates reach the DNS Provider through out-of-band onboarding (see <<template-onboarding-considerations>>). How the resulting zone changes reach the authoritative servers is outside the scope of this document.
 
-This document deliberately defines no standardized management protocol, Information Model, or Data Model for these entities. Onboarding a template is a bilateral trust decision that involves human review (see <<sec-template-onboarding>>), and is not suited to a generic management interface. The other entities are internal to a single operator. The onboarding effort grows with the number of DNS Providers a Service Provider reaches. The deployed base of <<DC-SPEC>> has operated at this scale without a standardized management interface.
+This document deliberately defines no standardized management protocol, Information Model, or Data Model for these entities. Onboarding a template is a bilateral decision that possibly involves human review (see <<sec-template-onboarding>>), and is not suited to a generic management interface. The other entities are internal to a single operator. The onboarding effort grows with the number of DNS Providers a Service Provider reaches. The deployed base of <<DC-SPEC>> has operated at this scale without a standardized management interface.
 
 [[ops-deployment]]
 === Deployment and Initial Setup
 
-A DNS Provider deploys Domain Connect by serving the `"_domainconnect"` record, which can be synthesized or delegated by CNAME (see <<dns-provider-discovery>>), the end-points of <<applying-domain-connect>>, and the consent user experience (see <<user_authorization_of_changes>>). A Service Provider onboards its templates, optionally publishes a signing key, and implements discovery and verification of changes.
+A DNS Provider deploys Domain Connect by serving the `"_domainconnect"` record, which can be synthesized or delegated by CNAME (see <<dns-provider-discovery>>), the end-points of <<applying-domain-connect>>, and the consent user experience (see <<user_authorization_of_changes>>). A Service Provider onboards its templates with DNS Providers, optionally publishes a signing key, and implements discovery and verification of changes.
 
-Deployment is incremental. Templates are onboarded one at a time, and a DNS Provider decides per zone whether to offer Domain Connect (see <<dns-provider-discovery>>).
+Deployment may be incremental. Templates may be onboarded one at a time, and a DNS Provider may decide per zone whether to offer Domain Connect (see <<dns-provider-discovery>>).
 
 A Service Provider can restrict the DNS Providers it works with, for example to an allow list of DNS Providers whose flows it has tested. Such a restriction limits the adoption of the protocol and fragments the user experience, because users of DNS Providers outside the list fall back to manual configuration. A Service Provider that maintains such a list benefits from reviewing its discovery logs regularly (see <<ops-security-operations>>) and adding the DNS Providers its users rely on. It is likewise beneficial for DNS Providers to publish contact information for integration inquiries, so that Service Providers can arrange to test the flows.
 
@@ -2482,13 +2482,13 @@ The values in effect remain observable: the zone content in public DNS, and the 
 
 Compatibility with the deployed base of <<DC-SPEC>> is preserved by keeping the `"/v2"` path segment and the format of the `"_domainconnect"` record (see <<versioning>>), and by reserving the elements of <<DC-SPEC>> that this document does not specify (see <<reserved-for-extensions>>).
 
-Because both documents use the same path segment, a party cannot tell whether its counterpart implements this document or <<DC-SPEC>> alone. The differences are therefore limited to stricter validation, clarified processing and new optional elements, so that each party can migrate independently. A template written for <<DC-SPEC>> is processed as `"templateSpecVersion"` `"1"` (see <<template-property-extensibility>>), and remains usable if it conforms to the syntax in <<terminology>>.
+Because both documents use the same path segment, a party cannot tell whether its counterpart implements this document or <<DC-SPEC>> alone. The differences are therefore limited to stricter validation, clarified processing and new optional elements, so that each party can migrate independently. A template written for <<DC-SPEC>> is processed as `"templateSpecVersion"` `"1"` (see <<template-property-extensibility>>), and remains usable.
 
 A DNS Provider that implements <<DC-SPEC>> conforms to this document by addressing the following points:
 
 * Its `"_domainconnect"` record content conforms to the validity rules of <<dns-provider-discovery>>.
-* It treats every unsigned apply request as susceptible to phishing, as described in <<user_authorization_of_changes>>, independent of the deprecated `"warnPhishing"` flag.
 * It verifies signatures over the query string as received (see <<sig-verification>>), which accepts signatures generated under either document.
+* It treats every unsigned apply request as susceptible to phishing, as described in <<user_authorization_of_changes>>, independent of the deprecated `"warnPhishing"` flag.
 * It applies the ignore-unknown and must-understand rules of <<versioning>>.
 
 The asynchronous flow of <<DC-SPEC>> is Reserved (see <<reserved-for-extensions>>), and a DNS Provider can continue to offer it alongside the synchronous flow.
@@ -2497,10 +2497,10 @@ A Service Provider that implements <<DC-SPEC>> conforms to this document by addr
 
 * It rejects `"_domainconnect"` record content that does not conform to <<dns-provider-discovery>>, and bounds its discovery requests as described in <<sec-discovery-record>>.
 * It signs apply requests over the canonical input string of <<signing-procedure>>, which DNS Providers that verify the received query string accept.
-* It does not set the deprecated `"warnPhishing"` flag in new templates. It continues to set the deprecated `"shared"` flag together with `"sharedProviderName"` where DNS Providers predating version 2.2 of <<DC-SPEC>> are to be supported (see <<template-definition>>).
+* It does not set the deprecated `"warnPhishing"` flag in new templates. It continues to set the deprecated `"shared"` flag together with `"sharedProviderName"` where DNS Providers predating version 2.2 of <<DC-SPEC>> supported (see <<template-definition>>).
 * It uses `"crit"` and `"templateSpecVersion"` with the limits of <<sec-crit-legacy>> in mind, and establishes support for them during onboarding.
 
-A Service Provider that adds `"syncPubKeyDomain"` to a template can publish its key (see <<pubkey-publication>>) and sign every apply request before submitting the updated version. A DNS Provider that still holds the earlier version ignores the signature (see <<sig-verification>>), and one that holds the updated version rejects unsigned requests (see <<signing-procedure>>). An update that removes `"syncPubKeyDomain"` or widens `"syncRedirectDomain"` is subject to the re-review described in <<sec-template-onboarding>>.
+A Service Provider that adds `"syncPubKeyDomain"` to a template can publish its key (see <<pubkey-publication>>) and sign every apply request before submitting the updated version. A DNS Provider that still holds the earlier version ignores the signature (see <<sig-verification>>), and one that holds the updated version rejects unsigned requests (see <<signing-procedure>>).
 
 [[ops-dependencies]]
 === Dependencies on Other Protocols
@@ -2510,14 +2510,16 @@ Domain Connect depends on the DNS for DNS Provider discovery, for publication of
 [[ops-network-impact]]
 === Impact on DNS and Network Operation
 
-Domain Connect produces ordinary DNS records and introduces no new behavior in DNS resolution. Its interactions with the DNS are limited to the following: TTL reconciliation within an RRset (see <<steps-to-apply>>), coexistence rules of the DNS protocol (see <<conflict-detection>>), the constraints of merged SPF records (see <<spf-record-merging>>), and the additional queries issued for discovery, for retrieval of signing keys (see <<sig-verification>>) and for verification of changes (see <<verification-of-changes>>).
+Domain Connect produces ordinary DNS records and introduces no new behavior in DNS resolution.
 
-Verification of changes issues about 17 queries to each authoritative name server during the recommended hour (see <<verification-of-changes>>). The public Settings End-Point and Query Supported Template end-point can be queried at high rates, including by automated clients. DNS Providers can rate-limit them, and Service Providers back off (see <<dns-provider-discovery>>).
+Verification of changes issues a number of queries (depending on number of Resource Records generated by the template) to authoritative name servers during the recommended time period after template application (see <<verification-of-changes>>).
+
+The public Settings End-Point and Query Supported Template end-point can be queried at high rates, including by automated clients. DNS Providers can rate-limit them, and Service Providers back off (see <<dns-provider-discovery>>).
 
 Applying a template requires the consent of a user authenticated at the DNS Provider (see <<user_authorization_of_changes>>), and unattended automation is outside the scope of this protocol (see "Use Cases out of scope"). A DNS Provider cannot distinguish an automated agent acting in the user's authenticated session from the user, and treats its consent as the user's.
 
 [[ops-limits]]
-=== Limits on Scale
+=== Limits
 
 Limits on the length of identifiers and display strings are part of the syntax in <<terminology>>.
 
@@ -2530,7 +2532,11 @@ Further limits apply to the length of the Apply Template URL (see <<apply-templa
 
 The authoritative signal that a template was applied is the content of the DNS zone, not the outcome of the synchronous flow (see <<verification-of-changes>>). A Service Provider can additionally confirm that it reached the correct DNS Provider by comparing `"nameServers"` with the authoritative name servers of the zone (see <<dns-provider-discovery>>), and that a template is deployed in the expected version through <<query-supported-template>>.
 
-A Service Provider can monitor the service as the user experiences it by measuring the time from the start of the synchronous flow until the applied records are verified, and the share of flows that end in an error or are never verified. A DNS Provider can monitor the number of apply requests per template, and the number rejected per error code or for a failed signature verification. No new tooling is needed for these tasks. Standard DNS query tools and HTTP clients suffice to inspect the `"_domainconnect"` record, the Settings End-Point, published keys and the zone content.
+A Service Provider can monitor the service as the user experiences it by measuring the time from the start of the synchronous flow until the applied records are verified, and the share of flows that end in an error or are never verified.
+
+A DNS Provider can monitor the number of apply requests per template, and the number rejected per error code or for a failed signature verification. 
+
+No new tooling is needed for these tasks. Standard DNS query tools and HTTP clients suffice to inspect the `"_domainconnect"` record, the Settings End-Point, published keys and the zone content.
 
 [[ops-fault-management]]
 === Fault Management
@@ -2546,9 +2552,11 @@ Records applied through Domain Connect are visible in public DNS, so DNS Provide
 
 A DNS Provider can record each apply request in an audit log. Useful entries are the time, the authenticated user, the zone and `"host"`, the `"providerId"`, `"serviceId"` and `"version"` of the template, the variable values, the `"key"` parameter and the result of signature verification, the records written and the conflicting records removed, and the outcome or error code. With such a log, a DNS Provider can identify the zones changed through a phishing-driven request (see <<sec-variable-phishing>>), through a template version later found to be malicious (see <<sec-template-onboarding>>), or through requests signed with a compromised key (see <<ops-key-management>>). It can also restore the records that were removed.
 
-Indicators of attack that a DNS Provider can count per template and per `"providerId"` include signature verification failures, repeated unsigned apply requests for the same template with varying variable values, apply requests with an underscore-prefixed `"host"` (see <<sec-underscore-host>>), and `"redirect_uri"` values rejected because they are not covered by `"syncRedirectDomain"` (see <<sync-apply-response>>). A Service Provider can count `"_domainconnect"` records and Settings End-Point responses rejected as invalid or as pointing to internal addresses (see <<sec-discovery-record>>).
+Indicators of attack that a DNS Provider can count per template and per `"providerId"` include signature verification failures, repeated unsigned apply requests for the same template with varying variable values, apply requests with an underscore-prefixed `"host"` (see <<sec-underscore-host>>), and `"redirect_uri"` values rejected because they are not covered by `"syncRedirectDomain"` (see <<sync-apply-response>>). 
 
-These logs link a user account to its domains and to the services connected to them. Variable values and the `"state"` parameter can carry identifiers of the user at the Service Provider. Logs are therefore protected against unauthorized access and retained only as long as their purpose requires. The same applies to the discovery logs of a Service Provider, which reveal the domains its users connect.
+A Service Provider can count `"_domainconnect"` records and Settings End-Point responses rejected as invalid or as pointing to internal addresses (see <<sec-discovery-record>>).
+
+These logs link a user account to its domains and to the services connected to them. Variable values and the `"state"` parameter can carry identifiers of the user at the Service Provider. Logs are therefore to be protected against unauthorized access and retained only as long as their purpose requires. The same applies to the discovery logs of a Service Provider, which reveal the domains its users connect.
 
 The protocol defines no accounting. Usage statistics, for example the number of applies per template, are kept locally by each party, and are subject to the same protection where they identify users.
 
@@ -2564,7 +2572,7 @@ The DNS zone is the persistent result of template application. Applied template 
 
 A Service Provider updates a template by submitting a new version for onboarding, which is reviewed as described in <<sec-template-onboarding>>. The new version carries a changed `"version"` value (see <<template-definition>>). An update does not change template instances already applied. It takes effect for apply requests received after the DNS Provider deploys it. Instances reflect the new version only when the user applies the template again, which replaces the instance (see <<template-application>>).
 
-Updates reach DNS Providers at different times, so different DNS Providers can hold different versions of a template for a while. A Service Provider determines the version a DNS Provider holds through <<query-supported-template>> and builds its apply requests for that version. Where the version cannot be determined, changes that reuse the existing variables are preferred. A new variable can be added if the Service Provider supplies it in every request, because a DNS Provider holding the earlier version ignores it (see <<apply-template-params>>). A variable is replaced the same way: the Service Provider supplies both the new and the deprecated variable until every DNS Provider holds the new version.
+Template updates reach DNS Providers at different times, so different DNS Providers can hold different versions of a template for a while. A Service Provider determines the version a DNS Provider holds through <<query-supported-template>> and builds its apply requests for that version. For the case that the version cannot be determined, template revisions that reuse the existing variables are preferred. A new variable can be added if the Service Provider supplies it in every request, because a DNS Provider holding the earlier version ignores it (see <<apply-template-params>>). A variable is replaced the same way: the Service Provider supplies both the new and the deprecated variable until every DNS Provider holds the new version.
 
 The protocol defines no deprecation state for a template. A Service Provider that discontinues a template asks the DNS Providers to remove it as part of the out-of-band relationship. A DNS Provider can also withdraw a template on its own, for example when the Service Provider is compromised or the template is abused. Once a template is withdrawn, <<query-supported-template>> reports it as not supported and apply requests for it fail (see <<sync-apply-error-response>>). Withdrawal leaves the records already applied in place, because they are ordinary records in a zone controlled by the user. The audit log described in <<ops-security-operations>> identifies the affected zones.
 
@@ -2585,7 +2593,7 @@ Replacing the key at an existing host name is not advised, for the reasons given
 
 A Service Provider revokes a key, for example after its private key is compromised, by removing the key's TXT records. Revocation is not immediate. A DNS Provider can continue to verify requests with a removed key until the TTL of its records has elapsed. The TTL of the key records therefore bounds the time a revocation takes, and a Service Provider chooses it by weighing that time against the query load on its name servers. Requests signed with a revoked key fail verification, and the user has to restart the flow with a request signed with the replacement key. The protocol defines no revocation list and no notification of DNS Providers.
 
-A signature is verified only when the request is received, never later. A Service Provider therefore needs a private key only while the matching public key is published, and can destroy it once the public key has been removed from DNS and the TTL of its records has elapsed.
+A signature is verified only when the request is received. A Service Provider therefore needs a private key only while the matching public key is published, and can destroy it once the public key has been removed from DNS and the TTL of its records has elapsed.
 
 [[ops-messages]]
 === Human-Readable Messages
@@ -3212,8 +3220,8 @@ The authors wish to thank the following persons for their feedback and suggestio
 
 [toc=exclude,numbered=false]
 === Change from draft-ietf-dconn-domainconnect-04 to -05
-- Added <<operational-considerations,format=title>>, stating the management model, summarizing the operational aspects of the protocol, describing the migration of existing <<DC-SPEC>> deployments, and bounding the scale of its protocol elements, with default limits and timers for discovery, template retrieval and verification of changes, and back-off from overloaded DNS Provider end-points, and guidance on audit logging, indicators of attack and protection of log data, and on the update, withdrawal and removal of templates.
-- Required a changed template version with each update, recommended that DNS Providers disclose it, and required DNS Providers to ignore apply variables not defined in the template version they hold.
+- Added <<operational-considerations,format=title>>.
+- Required a changed template version with each update, recommended that DNS Providers disclose it, and required DNS Providers to ignore apply variables not defined in the template version they hold and to reject apply requests that lack a variable used by the records being applied.
 - Specified that a DNS Provider ignores a signature on an apply request for a template that does not require signing.
 - Added guidance on rollover, revocation and retention of Service Provider signing keys, advised against replacing a key at an existing host name, limited how long a DNS Provider uses a retrieved key, and made the default signature algorithm and key format the set that implementations must support.
 

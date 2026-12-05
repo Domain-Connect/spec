@@ -67,8 +67,8 @@ Table of Contents
 
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   4
    2.  Use Cases . . . . . . . . . . . . . . . . . . . . . . . . . .   4
-     2.1.  Primary Use Cases . . . . . . . . . . . . . . . . . . . .   4
-     2.2.  Use Cases out of scope  . . . . . . . . . . . . . . . . .   5
+     2.1.  Primary Use Cases . . . . . . . . . . . . . . . . . . . .   5
+     2.2.  Use Cases out of scope  . . . . . . . . . . . . . . . . .   6
    4.  Protocol design . . . . . . . . . . . . . . . . . . . . . . .  12
      4.1.  Templates . . . . . . . . . . . . . . . . . . . . . . . .  12
      4.2.  Trust Model . . . . . . . . . . . . . . . . . . . . . . .  13
@@ -85,6 +85,7 @@ Table of Contents
        6.3.1.  Template Scope  . . . . . . . . . . . . . . . . . . .  34
        6.3.2.  Sub Domains . . . . . . . . . . . . . . . . . . . . .  34
        6.3.3.  Variable Scope Minimization . . . . . . . . . . . . .  35
+       6.3.4.  Template Onboarding Considerations  . . . . . . . . .  35
      6.4.  Public Key Publication  . . . . . . . . . . . . . . . . .  35
    7.  DNS Provider Discovery  . . . . . . . . . . . . . . . . . . .  38
      7.1.  "_domainconnect" Resource Record  . . . . . . . . . . . .  38
@@ -98,14 +99,13 @@ Table of Contents
        8.3.1.  Apply Template URL  . . . . . . . . . . . . . . . . .  47
        8.3.2.  Parameters/properties . . . . . . . . . . . . . . . .  48
        8.3.3.  Template Apply Request  . . . . . . . . . . . . . . .  54
-       8.3.4.  Signature Verification  . . . . . . . . . . . . . . .  54
+       8.3.4.  Signature Verification  . . . . . . . . . . . . . . .  55
        8.3.5.  Template Apply Response . . . . . . . . . . . . . . .  55
        8.3.6.  Template Apply Error Response . . . . . . . . . . . .  56
      8.4.  Verification of Changes . . . . . . . . . . . . . . . . .  57
    9.  Resolving Template Variables  . . . . . . . . . . . . . . . .  58
      9.1.  Variables . . . . . . . . . . . . . . . . . . . . . . . .  58
        9.1.1.  Variable Syntax . . . . . . . . . . . . . . . . . . .  58
-       9.1.2.  Special and Built-In Variables  . . . . . . . . . . .  58
 
 
 
@@ -114,53 +114,53 @@ Kowalik, et al.           Expires 10 April 2027                 [Page 2]
 Internet-Draft               Domain Connect                 October 2026
 
 
+       9.1.2.  Special and Built-In Variables  . . . . . . . . . . .  58
      9.2.  Variable substitution . . . . . . . . . . . . . . . . . .  59
        9.2.1.  Input Values  . . . . . . . . . . . . . . . . . . . .  59
        9.2.2.  Processing  . . . . . . . . . . . . . . . . . . . . .  59
      9.3.  Host Name Rendering . . . . . . . . . . . . . . . . . . .  60
        9.3.1.  Input Values  . . . . . . . . . . . . . . . . . . . .  60
        9.3.2.  Processing  . . . . . . . . . . . . . . . . . . . . .  60
-       9.3.3.  Examples of host processing . . . . . . . . . . . . .  60
+       9.3.3.  Examples of host processing . . . . . . . . . . . . .  61
      9.4.  SPF Record Merging  . . . . . . . . . . . . . . . . . . .  61
    10. Template Application  . . . . . . . . . . . . . . . . . . . .  63
      10.1.  Template State in DNS Providers system . . . . . . . . .  63
-     10.2.  Steps to Apply a Template  . . . . . . . . . . . . . . .  63
+     10.2.  Steps to Apply a Template  . . . . . . . . . . . . . . .  64
      10.3.  Group Filtering  . . . . . . . . . . . . . . . . . . . .  65
        10.3.1.  Group Filtering and Template State . . . . . . . . .  66
      10.4.  Conflict Detection . . . . . . . . . . . . . . . . . . .  66
        10.4.1.  Conflict Detection Special Handling  . . . . . . . .  67
      10.5.  Calculating Conflict Resolution  . . . . . . . . . . . .  68
-     10.6.  User Authorization of Changes  . . . . . . . . . . . . .  68
+     10.6.  User Authorization of Changes  . . . . . . . . . . . . .  69
      10.7.  Template Application . . . . . . . . . . . . . . . . . .  69
      10.8.  Examples . . . . . . . . . . . . . . . . . . . . . . . .  70
    11. Operational Considerations  . . . . . . . . . . . . . . . . .  70
      11.1.  Management Model . . . . . . . . . . . . . . . . . . . .  70
      11.2.  Deployment and Initial Setup . . . . . . . . . . . . . .  71
      11.3.  Migration and Coexistence  . . . . . . . . . . . . . . .  71
-     11.4.  Dependencies on Other Protocols  . . . . . . . . . . . .  72
+     11.4.  Dependencies on Other Protocols  . . . . . . . . . . . .  73
      11.5.  Impact on DNS and Network Operation  . . . . . . . . . .  73
-     11.6.  Limits on Scale  . . . . . . . . . . . . . . . . . . . .  73
+     11.6.  Limits . . . . . . . . . . . . . . . . . . . . . . . . .  73
      11.7.  Verifying Correct Operation  . . . . . . . . . . . . . .  74
      11.8.  Fault Management . . . . . . . . . . . . . . . . . . . .  74
-     11.9.  Configuration Management . . . . . . . . . . . . . . . .  75
-     11.10. Key Management . . . . . . . . . . . . . . . . . . . . .  75
-     11.11. Human-Readable Messages  . . . . . . . . . . . . . . . .  76
-     11.12. Topics Not Applicable  . . . . . . . . . . . . . . . . .  76
-   12. Security Considerations . . . . . . . . . . . . . . . . . . .  77
-     12.1.  Template Variable Phishing . . . . . . . . . . . . . . .  77
-     12.2.  Untrusted DNS Provider Discovery Records . . . . . . . .  77
-     12.3.  Underscored Host Names . . . . . . . . . . . . . . . . .  78
-     12.4.  Must-Understand Markers and Pre-Existing Deployments . .  79
-     12.5.  Template Onboarding  . . . . . . . . . . . . . . . . . .  79
-   13. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  80
-     13.1.  Registration Procedure for Domain Connect Registries . .  80
-     13.2.  Domain Connect Fully Specified Record Types Registry . .  81
-     13.3.  Domain Connect Settings Properties Registry  . . . . . .  84
-     13.4.  Domain Connect Template Properties Registry  . . . . . .  86
-     13.5.  Domain Connect Protocol-Level Record Fields Registry . .  89
-     13.6.  Guidance to the DNS Resource Record (RR) TYPEs
-            Registry . . . . . . . . . . . . . . . . . . . . . . . .  90
-     13.7.  Underscore "_domainconnect" DNS Node Name  . . . . . . .  91
+     11.9.  Security Operations and Logging  . . . . . . . . . . . .  75
+     11.10. Configuration Management . . . . . . . . . . . . . . . .  76
+     11.11. Template Lifecycle . . . . . . . . . . . . . . . . . . .  76
+     11.12. Key Management . . . . . . . . . . . . . . . . . . . . .  77
+     11.13. Human-Readable Messages  . . . . . . . . . . . . . . . .  78
+     11.14. Topics Not Applicable  . . . . . . . . . . . . . . . . .  78
+   12. Security Considerations . . . . . . . . . . . . . . . . . . .  79
+     12.1.  Template Variable Phishing . . . . . . . . . . . . . . .  79
+     12.2.  Untrusted DNS Provider Discovery Records . . . . . . . .  80
+     12.3.  Underscored Host Names . . . . . . . . . . . . . . . . .  81
+     12.4.  Must-Understand Markers and Pre-Existing Deployments . .  81
+     12.5.  Template Onboarding  . . . . . . . . . . . . . . . . . .  81
+   13. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  82
+     13.1.  Registration Procedure for Domain Connect Registries . .  82
+     13.2.  Domain Connect Fully Specified Record Types Registry . .  84
+     13.3.  Domain Connect Settings Properties Registry  . . . . . .  86
+     13.4.  Domain Connect Template Properties Registry  . . . . . .  88
+     13.5.  Domain Connect Protocol-Level Record Fields Registry . .  91
 
 
 
@@ -170,24 +170,27 @@ Kowalik, et al.           Expires 10 April 2027                 [Page 3]
 Internet-Draft               Domain Connect                 October 2026
 
 
+     13.6.  Guidance to the DNS Resource Record (RR) TYPEs
+            Registry . . . . . . . . . . . . . . . . . . . . . . . .  92
+     13.7.  Underscore "_domainconnect" DNS Node Name  . . . . . . .  93
      13.8.  Media Type Registration for application/
-            domainconnect-template+json  . . . . . . . . . . . . . .  91
-   Implementation Status . . . . . . . . . . . . . . . . . . . . . .  92
-   Acknowledgements  . . . . . . . . . . . . . . . . . . . . . . . .  93
-   Change History  . . . . . . . . . . . . . . . . . . . . . . . . .  94
-   Normative References  . . . . . . . . . . . . . . . . . . . . . .  99
-   Informative References  . . . . . . . . . . . . . . . . . . . . . 103
-   Appendix A.  Examples . . . . . . . . . . . . . . . . . . . . . . 104
-     A.1.  Example Template  . . . . . . . . . . . . . . . . . . . . 104
-     A.2.  Example Records: Single static host record  . . . . . . . 105
-     A.3.  Example Records: Single variable host record for A  . . . 106
-     A.4.  Example Records: Generic Record Type CAA  . . . . . . . . 106
+            domainconnect-template+json  . . . . . . . . . . . . . .  93
+   Implementation Status . . . . . . . . . . . . . . . . . . . . . .  94
+   Acknowledgements  . . . . . . . . . . . . . . . . . . . . . . . .  95
+   Change History  . . . . . . . . . . . . . . . . . . . . . . . . .  96
+   Normative References  . . . . . . . . . . . . . . . . . . . . . . 101
+   Informative References  . . . . . . . . . . . . . . . . . . . . . 105
+   Appendix A.  Examples . . . . . . . . . . . . . . . . . . . . . . 106
+     A.1.  Example Template  . . . . . . . . . . . . . . . . . . . . 106
+     A.2.  Example Records: Single static host record  . . . . . . . 107
+     A.3.  Example Records: Single variable host record for A  . . . 108
+     A.4.  Example Records: Generic Record Type CAA  . . . . . . . . 108
      A.5.  Example: Vendor-Specific Extensions and Critical
-           Markers . . . . . . . . . . . . . . . . . . . . . . . . . 107
+           Markers . . . . . . . . . . . . . . . . . . . . . . . . . 109
      A.6.  Example: Template application to DNS Zone and Conflict
-           Resolution  . . . . . . . . . . . . . . . . . . . . . . . 108
-     A.7.  Example: SPF Record Merging . . . . . . . . . . . . . . . 110
-   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . . 112
+           Resolution  . . . . . . . . . . . . . . . . . . . . . . . 110
+     A.7.  Example: SPF Record Merging . . . . . . . . . . . . . . . 112
+   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . . 114
 
 1.  Introduction
 
@@ -210,12 +213,9 @@ Internet-Draft               Domain Connect                 October 2026
 
 2.  Use Cases
 
-2.1.  Primary Use Cases
 
-   The following use cases illustrate the wide range of applications
-   where Domain Connect simplifies and automates DNS configuration, from
-   basic service onboarding to complex, dynamic DNS management
-   scenarios.
+
+
 
 
 
@@ -225,6 +225,13 @@ Kowalik, et al.           Expires 10 April 2027                 [Page 4]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+2.1.  Primary Use Cases
+
+   The following use cases illustrate the wide range of applications
+   where Domain Connect simplifies and automates DNS configuration, from
+   basic service onboarding to complex, dynamic DNS management
+   scenarios.
 
    *  SaaS Provider with One-Off DNS Configuration: A Software as a
       Service (SaaS) Provider offering functionality with an option to
@@ -265,13 +272,6 @@ Internet-Draft               Domain Connect                 October 2026
       Connect, unless the DNS service provides Domain Connect endpoints
       accessible to the installation process.
 
-2.2.  Use Cases out of scope
-
-   While Domain Connect offers significant advantages in automating DNS
-   configuration, it's important to recognize scenarios where it might
-   not be the ideal solution:
-
-
 
 
 
@@ -281,6 +281,12 @@ Kowalik, et al.           Expires 10 April 2027                 [Page 5]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+2.2.  Use Cases out of scope
+
+   While Domain Connect offers significant advantages in automating DNS
+   configuration, it's important to recognize scenarios where it might
+   not be the ideal solution:
 
    *  Automation or CI/CD Pipelines: Domain Connect is primarily
       designed for user-driven DNS configuration, where an end user
@@ -324,12 +330,6 @@ Internet-Draft               Domain Connect                 October 2026
       [RFC5890].
 
    "domain-name":  "Internationalized Domain Name" as defined in
-      Section 2.3.2.3. of [RFC5890].
-
-   "state":  "state" as defined in Appendix A.  Section A5 of [RFC6749].
-
-   "redirect_uri":  "redirect_uri" as defined in Appendix A, Section A.6
-      of [RFC6749].
 
 
 
@@ -337,6 +337,13 @@ Kowalik, et al.           Expires 10 April 2027                 [Page 6]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+      Section 2.3.2.3. of [RFC5890].
+
+   "state":  "state" as defined in Appendix A.  Section A5 of [RFC6749].
+
+   "redirect_uri":  "redirect_uri" as defined in Appendix A, Section A.6
+      of [RFC6749].
 
    "unicode-assignable":  "Unicode Assignables" as defined in
       Section 4.3 of [RFC9839].
@@ -379,13 +386,6 @@ Internet-Draft               Domain Connect                 October 2026
                    ; any apply-parameter name
 
    dc-predefined-param =
-                      "providerId" / "serviceId" / "domain" / "host"
-                    / "redirect_uri" / "state" / "providerName"
-                    / "serviceName" / "groupId" / "sig" / "key"
-                    / "crit"
-                    / "client_id" / "response_type" / "scope"
-                   ; parameter names defined by this specification or
-                   ; carried over from the client-request calls of the
 
 
 
@@ -394,6 +394,13 @@ Kowalik, et al.           Expires 10 April 2027                 [Page 7]
 Internet-Draft               Domain Connect                 October 2026
 
 
+                      "providerId" / "serviceId" / "domain" / "host"
+                    / "redirect_uri" / "state" / "providerName"
+                    / "serviceName" / "groupId" / "sig" / "key"
+                    / "crit"
+                    / "client_id" / "response_type" / "scope"
+                   ; parameter names defined by this specification or
+                   ; carried over from the client-request calls of the
                    ; asynchronous flow of [DC-SPEC]
 
    dc-crit-list   =  dc-apply-param *( "," dc-apply-param )
@@ -435,13 +442,6 @@ Internet-Draft               Domain Connect                 October 2026
 
    dc-key-label   =  a-label / dc-underscore-label
                    ; plain ACE label or RFC 8552 underscore label;
-                   ; used for the key parameter
-
-   dc-pubkey-domain    =  *( dc-underscore-label "." ) domain-name
-                       ; zero or more underscore labels prepended
-                       ; to an IDNA domain name, per RFC 8552
-                       ; user for syncPubKeyDomain
-
 
 
 
@@ -449,6 +449,13 @@ Kowalik, et al.           Expires 10 April 2027                 [Page 8]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+                   ; used for the key parameter
+
+   dc-pubkey-domain    =  *( dc-underscore-label "." ) domain-name
+                       ; zero or more underscore labels prepended
+                       ; to an IDNA domain name, per RFC 8552
+                       ; user for syncPubKeyDomain
 
    dc-display-name =  1*255unicode-assignable
                    ; non-empty string of at most 255 Unicode
@@ -491,13 +498,6 @@ Internet-Draft               Domain Connect                 October 2026
    dc-type-name   =  "A"
                    /  ( UALPHA *( UALPHA / DIGIT / "-" )
                         ( UALPHA / DIGIT ) )
-                   ; RR TYPE mnemonic per RFC 6895:
-                   ; [A-Z][A-Z0-9-]*[A-Z0-9], i.e. starts with an
-                   ; uppercase letter and ends with a letter or
-                   ; digit; "A" is grandfathered as a single-letter
-                   ; mnemonic. MUST NOT be of the reserved forms
-                   ; "TYPE"<n> or "CLASS"<n> (<<RFC3597>>, <<RFC6895>>).
-
 
 
 
@@ -505,6 +505,13 @@ Kowalik, et al.           Expires 10 April 2027                 [Page 9]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+                   ; RR TYPE mnemonic per RFC 6895:
+                   ; [A-Z][A-Z0-9-]*[A-Z0-9], i.e. starts with an
+                   ; uppercase letter and ends with a letter or
+                   ; digit; "A" is grandfathered as a single-letter
+                   ; mnemonic. MUST NOT be of the reserved forms
+                   ; "TYPE"<n> or "CLASS"<n> (<<RFC3597>>, <<RFC6895>>).
 
    dc-rfc3597-type =  "TYPE" 1*DIGIT
                    ; unknown type per RFC 3597
@@ -547,13 +554,6 @@ Internet-Draft               Domain Connect                 October 2026
 
    dc-pointsto-tmpl =  template-apex-var
                     ; "@" alone
-                    /  1*( dc-name-char / named-variable )
-                    ; mix of literal chars and %-variables
-
-   dc-pointsto-nat-tmpl =  1*( dc-name-char / named-variable )
-                    ; mix of literal chars and %-variables
-
-   ; -- integer fields with optional variable --
 
 
 
@@ -561,6 +561,14 @@ Kowalik, et al.           Expires 10 April 2027                [Page 10]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+                    /  1*( dc-name-char / named-variable )
+                    ; mix of literal chars and %-variables
+
+   dc-pointsto-nat-tmpl =  1*( dc-name-char / named-variable )
+                    ; mix of literal chars and %-variables
+
+   ; -- integer fields with optional variable --
 
    dc-ttl-tmpl    =  1*DIGIT / named-variable
                    ; constant seconds, or a sole %-variable
@@ -602,14 +610,6 @@ Internet-Draft               Domain Connect                 October 2026
       operator to manage zone distribution over DNS.
 
    User:  Refers to the end-user who has means to control domain name's
-      DNS configuration at DNS Provider and wishes to configure it to
-      work with a service provided by a Service Provider.
-
-   Service Template/Template:  A structured data format that describes a
-
-
-
-
 
 
 
@@ -618,6 +618,10 @@ Kowalik, et al.           Expires 10 April 2027                [Page 11]
 Internet-Draft               Domain Connect                 October 2026
 
 
+      DNS configuration at DNS Provider and wishes to configure it to
+      work with a service provided by a Service Provider.
+
+   Service Template/Template:  A structured data format that describes a
       set of configurations for DNS records required by a Service
       Provider to configure a certain service together with metadata
       related to the control flow of Domain Connect protocol.  A
@@ -663,10 +667,6 @@ Internet-Draft               Domain Connect                 October 2026
    information necessary to enable and operate/maintain the service in
    the form of a set of records.
 
-   The individual records in a template MAY be assigned to a group
-   identified by a "groupId".  This allows for the application of
-   templates in different stages.  For example, an email provider might
-
 
 
 Kowalik, et al.           Expires 10 April 2027                [Page 12]
@@ -674,6 +674,9 @@ Kowalik, et al.           Expires 10 April 2027                [Page 12]
 Internet-Draft               Domain Connect                 October 2026
 
 
+   The individual records in a template MAY be assigned to a group
+   identified by a "groupId".  This allows for the application of
+   templates in different stages.  For example, an email provider might
    first set a TXT record to verify the domain, and later set an MX
    record to configure email delivery.  While done separately, both
    changes are fundamentally part of the same service.
@@ -707,19 +710,16 @@ Internet-Draft               Domain Connect                 October 2026
    affect, templates ensure that no changes beyond the approved scope
    can be applied.
 
-   As part of its template acceptance policy, a DNS Provider MAY limit
-   the number of records in a template and the size of a template.  A
-   DNS Provider SHOULD accept templates of at least 20000 octets in
-   their JSON serialization.  A Service Provider SHOULD NOT create
-   templates larger than 20000 octets, because a larger template risks
-   rejection during onboarding.  Such limits are enforced during
-   onboarding by rejecting the template, so they do not cause apply
-   requests for an onboarded template to fail.
-
 4.3.  Protocol Versioning and Extensibility
 
    This specification is versioned at two independent levels: the HTTP
    interface and the template format.
+
+   All HTTP end-points defined in this document carry a "/v2" path
+   segment immediately after the URL prefix obtained from discovery (see
+   Section 7 and Section 8).  The "2" denotes the protocol generation
+   specified by this document.
+
 
 
 
@@ -729,11 +729,6 @@ Kowalik, et al.           Expires 10 April 2027                [Page 13]
 
 Internet-Draft               Domain Connect                 October 2026
 
-
-   All HTTP end-points defined in this document carry a "/v2" path
-   segment immediately after the URL prefix obtained from discovery (see
-   Section 7 and Section 8).  The "2" denotes the protocol generation
-   specified by this document.
 
    A future revision of this protocol that is not backwards compatible
    with this document MUST use a different version path segment.  A
@@ -776,6 +771,11 @@ Internet-Draft               Domain Connect                 October 2026
    framing of the protocol itself requires a new version path segment.
    For the limits of "crit" against deployments that predate this
    specification, see Section 12.4.
+
+
+
+
+
 
 
 
@@ -1122,10 +1122,9 @@ Kowalik, et al.           Expires 10 April 2027                [Page 20]
 Internet-Draft               Domain Connect                 October 2026
 
 
-      (OPTIONAL) If present this represents a version of the template
-      and SHOULD be changed with each update of the template content.
-      This opaque value is mainly informational to improve communication
-      and transparency between providers.
+      (OPTIONAL) If present this represents a version of the template.
+      A Service Provider MUST change the value with each update of the
+      template content which changes template's function.
 
       The value MUST conform to the dc-version syntax (see Section 3).
 
@@ -1170,6 +1169,7 @@ Internet-Draft               Domain Connect                 October 2026
       Section 3).
 
    "Variable Description":
+      JSON key:  "variableDescription"
 
 
 
@@ -1177,8 +1177,6 @@ Kowalik, et al.           Expires 10 April 2027                [Page 21]
 
 Internet-Draft               Domain Connect                 October 2026
 
-
-      JSON key:  "variableDescription"
 
       Type:  "String"
 
@@ -1227,14 +1225,14 @@ Internet-Draft               Domain Connect                 October 2026
    "Shared Service Name":
       JSON key:  "sharedServiceName"
 
+      Type:  "Boolean"
+
 
 
 Kowalik, et al.           Expires 10 April 2027                [Page 22]
 
 Internet-Draft               Domain Connect                 October 2026
 
-
-      Type:  "Boolean"
 
       (OPTIONAL) When "true", indicates that the caller MAY supply an
       additional "serviceName" parameter at apply time.
@@ -1281,7 +1279,9 @@ Internet-Draft               Domain Connect                 October 2026
 
       Type:  "Boolean"
 
-
+      (DEPRECATED) This flag is deprecated and its code point is
+      reserved (see Section 3, Paragraph 13).  Phishing warnings are now
+      the default behavior in the absence of other security mechanisms
 
 
 
@@ -1290,9 +1290,6 @@ Kowalik, et al.           Expires 10 April 2027                [Page 23]
 Internet-Draft               Domain Connect                 October 2026
 
 
-      (DEPRECATED) This flag is deprecated and its code point is
-      reserved (see Section 3, Paragraph 13).  Phishing warnings are now
-      the default behavior in the absence of other security mechanisms
       (see Section 12.1).  This flag MUST NOT be relied upon and MUST
       NOT be set in new templates.  A DNS Provider MUST NOT treat the
       absence of this flag as a signal that a template is not
@@ -1338,6 +1335,9 @@ Internet-Draft               Domain Connect                 October 2026
    track extensions, and vendor-specific additions, the property name
    space is partitioned as follows:
 
+   *  Property names without any prefix are reserved for this
+      specification and for future standards-track extensions that
+      normatively require this document as their base.  Such names are
 
 
 
@@ -1346,9 +1346,6 @@ Kowalik, et al.           Expires 10 April 2027                [Page 24]
 Internet-Draft               Domain Connect                 October 2026
 
 
-   *  Property names without any prefix are reserved for this
-      specification and for future standards-track extensions that
-      normatively require this document as their base.  Such names are
       managed through the IANA "Domain Connect Template Properties"
       registry (see Section 13.4).  Implementations MUST NOT introduce
       private or vendor-specific properties using unprefixed names.
@@ -1391,7 +1388,10 @@ Internet-Draft               Domain Connect                 October 2026
    Each template record is an entry that contains a type and several
    other values depending on the type.
 
-
+   Many of these values can contain variables, which are expressed as
+   strings surrounded with "%" or special variable "@" (See:
+   Section 9.1).  Variables are replaced with values when the template
+   is applied.
 
 
 
@@ -1401,11 +1401,6 @@ Kowalik, et al.           Expires 10 April 2027                [Page 25]
 
 Internet-Draft               Domain Connect                 October 2026
 
-
-   Many of these values can contain variables, which are expressed as
-   strings surrounded with "%" or special variable "@" (See:
-   Section 9.1).  Variables are replaced with values when the template
-   is applied.
 
    Each record MUST contain the following elements unless otherwise
    specified.
@@ -1451,15 +1446,17 @@ Internet-Draft               Domain Connect                 October 2026
 
       Type:  "String"
 
+      (OPTIONAL) This parameter identifies the group the record belongs
+      to when applying changes.
+
+
+
 
 
 Kowalik, et al.           Expires 10 April 2027                [Page 26]
 
 Internet-Draft               Domain Connect                 October 2026
 
-
-      (OPTIONAL) This parameter identifies the group the record belongs
-      to when applying changes.
 
       The value MUST conform to the dc-id syntax (see Section 3) and
       MUST NOT contain variable expressions.
@@ -1506,6 +1503,9 @@ Internet-Draft               Domain Connect                 October 2026
       the domain-name syntax (see Section 3) or be empty.
 
    "Name":
+      JSON key:  "name"
+
+      Type:  "String"
 
 
 
@@ -1513,10 +1513,6 @@ Kowalik, et al.           Expires 10 April 2027                [Page 27]
 
 Internet-Draft               Domain Connect                 October 2026
 
-
-      JSON key:  "name"
-
-      Type:  "String"
 
       The name for the SRV record.
 
@@ -1563,15 +1559,16 @@ Internet-Draft               Domain Connect                 October 2026
       When used in a template definition, the value MUST conform to the
       dc-ttl-tmpl syntax (see Section 3).
 
+      After variable substitution, the resolved value MUST conform to
+      the dc-ttl-value syntax.
+
+
 
 
 Kowalik, et al.           Expires 10 April 2027                [Page 28]
 
 Internet-Draft               Domain Connect                 October 2026
 
-
-      After variable substitution, the resolved value MUST conform to
-      the dc-ttl-value syntax.
 
       This value, no matter if variable or constant, is understood as
       "best effort" by DNS Provider and MAY be limited or adjusted by
@@ -1619,14 +1616,15 @@ Internet-Draft               Domain Connect                 October 2026
       The value MUST conform to the dc-txt-conflict-mode syntax (see
       Section 3).
 
+      If omitted, the value MUST be assumed to be "None".
+
+
 
 
 Kowalik, et al.           Expires 10 April 2027                [Page 29]
 
 Internet-Draft               Domain Connect                 October 2026
 
-
-      If omitted, the value MUST be assumed to be "None".
 
    "TXT Conflict Matching Prefix":
       JSON key:  "txtConflictMatchingPrefix"
@@ -1674,6 +1672,8 @@ Internet-Draft               Domain Connect                 October 2026
 
       Type:  "Int" or string representation of "Int"
 
+      The port for the SRV record.
+
 
 
 
@@ -1681,8 +1681,6 @@ Kowalik, et al.           Expires 10 April 2027                [Page 30]
 
 Internet-Draft               Domain Connect                 October 2026
 
-
-      The port for the SRV record.
 
       When used in a template definition, the value MUST conform to the
       dc-uint16-tmpl syntax (see Section 3).
@@ -1730,6 +1728,8 @@ Internet-Draft               Domain Connect                 October 2026
       The resolved value MUST be treated as fully qualified, whether or
       not it ends with a ".".  It MUST NOT be interpreted relative to
       the applied host and domain.
+
+
 
 
 
@@ -1935,6 +1935,17 @@ Internet-Draft               Domain Connect                 October 2026
    better review of intent by the DNS Provider when onboarding the
    template.
 
+6.3.4.  Template Onboarding Considerations
+
+   As part of its template acceptance policy, a DNS Provider MAY limit
+   the number of records in a template and the size of a template.  A
+   DNS Provider SHOULD accept templates of at least 20000 octets in
+   their JSON serialization.  A Service Provider SHOULD NOT create
+   templates larger than 20000 octets, because a larger template risks
+   rejection during onboarding.  Such limits are enforced during
+   onboarding by rejecting the template, so they do not cause apply
+   requests for an onboarded template to fail.
+
 6.4.  Public Key Publication
 
    The Service Provider MUST publish their public signing key in one or
@@ -1943,17 +1954,6 @@ Internet-Draft               Domain Connect                 October 2026
    value.
 
    Each TXT record MUST conform to the following grammar:
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -2047,7 +2047,7 @@ Internet-Draft               Domain Connect                 October 2026
    updated one at a time can also be retrieved, and cached, as a mix of
    fragments of both keys, which no signature verifies.  A Service
    Provider instead publishes the new key on a new host name, as
-   described in Section 11.10.
+   described in Section 11.12.
 
    A Service Provider revokes a key by removing its TXT records.  A DNS
    Provider MUST NOT use a retrieved public key beyond the TTL of its
@@ -2553,16 +2553,16 @@ Internet-Draft               Domain Connect                 October 2026
       The value MUST conform to the dc-id syntax (see Section 3).
 
    Returning a status of 200 without a body indicates the template is
-   supported.  The DNS Provider MAY disclose the version of the template
-   in a JSON object with field "version" (see: version field
-   (Section 6.1) or the full JSON object of deployed template.
+   supported.  The DNS Provider SHOULD disclose the version of the
+   template, where the template defines one, in a JSON object with field
+   "version" (see version field (Section 6.1)), or return the full JSON
+   object of the deployed template.
 
    The Service Provider MUST ignore any JSON property in this response
    that it does not recognize.  The presence of such a property MUST NOT
    cause the response to be treated as an error.  Where the DNS Provider
    returns the full template object, the rules of Template Property
    Extensibility and Template Record Extensibility apply to it.
-
 
 
 
@@ -2589,36 +2589,34 @@ Internet-Draft               Domain Connect                 October 2026
 
    A Service Provider that requests the full template object SHOULD
    accept a response body of at least 20000 octets, the template size
-   that DNS Providers accept during onboarding (see Section 4.2).  With
-   a smaller limit, the Service Provider can fail to retrieve a template
-   that a DNS Provider has onboarded.
+   that DNS Providers accept during onboarding (see Section 6.3.4).
+   With a smaller limit, the Service Provider can fail to retrieve a
+   template that a DNS Provider has onboarded.
 
    Returning a status of 404 indicates the template is not supported.
 
-     +=============+==========+======================================+
-     | Status      | Response | Description                          |
-     +=============+==========+======================================+
-     | Success     | 2xx      | A response of an http status code of |
-     |             |          | 2xx indicates that the call was      |
-     |             |          | successful.  The response OPTIONALLY |
-     |             |          | contains the version or template.    |
-     +-------------+----------+--------------------------------------+
-     | Not Found   | 404      | A response of a 404 indicates that   |
-     |             |          | the template is not supported        |
-     +-------------+----------+--------------------------------------+
-     | Too Many    | 429      | The DNS Provider limits the rate of  |
-     | Requests    |          | requests [RFC6585].  The response    |
-     |             |          | MAY carry a "Retry-After" header     |
-     |             |          | field.                               |
-     +-------------+----------+--------------------------------------+
-     | Service     | 503      | The DNS Provider is temporarily      |
-     | Unavailable |          | unable to handle the request.  The   |
-     |             |          | response MAY carry a "Retry-After"   |
-     |             |          | header field.                        |
-     +-------------+----------+--------------------------------------+
+   +=============+==========+=========================================+
+   | Status      | Response | Description                             |
+   +=============+==========+=========================================+
+   | Success     | 2xx      | A response of an http status code of    |
+   |             |          | 2xx indicates that the call was         |
+   |             |          | successful.  The response contains the  |
+   |             |          | version or template as described above. |
+   +-------------+----------+-----------------------------------------+
+   | Not Found   | 404      | A response of a 404 indicates that the  |
+   |             |          | template is not supported               |
+   +-------------+----------+-----------------------------------------+
+   | Too Many    | 429      | The DNS Provider limits the rate of     |
+   | Requests    |          | requests [RFC6585].  The response MAY   |
+   |             |          | carry a "Retry-After" header field.     |
+   +-------------+----------+-----------------------------------------+
+   | Service     | 503      | The DNS Provider is temporarily unable  |
+   | Unavailable |          | to handle the request.  The response    |
+   |             |          | MAY carry a "Retry-After" header field. |
+   +-------------+----------+-----------------------------------------+
 
-        Table 3: https status codes for the Query Supported Template
-                                 end-point
+       Table 3: https status codes for the Query Supported Template
+                                end-point
 
 8.3.  Synchronous Flow
 
@@ -2626,6 +2624,8 @@ Internet-Draft               Domain Connect                 October 2026
 
    Normative URI template of the synchronous template apply end-point
    per [RFC6570]:
+
+
 
 
 
@@ -2651,10 +2651,11 @@ Internet-Draft               Domain Connect                 October 2026
    accept Apply Template URLs of at least 8000 octets, and a Service
    Provider SHOULD NOT construct longer ones.  A DNS Provider that
    receives an Apply Template URL longer than it supports MUST reject
-   the request.  If it can still obtain a valid "redirect_uri" from the
-   request, it signals the error "invalid_request" as described in
-   Section 8.3.6.  Otherwise it MAY respond with the HTTP status code
-   414 (URI Too Long) defined in Section 15.5.15 of [RFC9110].
+   the request.  If it can still obtain a valid and complete
+   "redirect_uri" from the request, it signals the error
+   "invalid_request" as described in Section 8.3.6.  Otherwise it MAY
+   respond with the HTTP status code 414 (URI Too Long) defined in
+   Section 15.5.15 of [RFC9110].
 
 8.3.2.  Parameters/properties
 
@@ -2681,7 +2682,6 @@ Internet-Draft               Domain Connect                 October 2026
 
       The value MUST conform to the dc-id syntax (see Section 3).
 
-   "Service Id":
 
 
 
@@ -2690,6 +2690,7 @@ Kowalik, et al.           Expires 10 April 2027                [Page 48]
 Internet-Draft               Domain Connect                 October 2026
 
 
+   "Service Id":
       Request Parameter:  "serviceId"
 
       (REQUIRED) Identifier of the template to be applied.
@@ -2733,8 +2734,7 @@ Internet-Draft               Domain Connect                 October 2026
       Request Parameter:  "properties"
 
       (REQUIRED) Variable values to be substituted into the template.
-      Each parameter name MUST correspond to a variable name defined in
-      the template and MUST conform to the variable-name syntax (see
+      Each parameter name MUST conform to the variable-name syntax (see
       Section 3).
 
 
@@ -2996,10 +2996,35 @@ Internet-Draft               Domain Connect                 October 2026
    parameters are present and valid.  This includes also verification of
    request signature (see Section 8.3.4 below).
 
+   A variable is required when a named-variable expression referencing
+   it appears in a template field of an active record (see
+   Section 10.3).  The built-in variables (see Section 9.1.2) are not
+   subject to this rule.  If the request does not supply a name/value
+   pair for every required variable, the DNS Provider MUST reject the
+   request and MUST NOT apply the template.  It signals the error
+   "invalid_request" as described in Section 8.3.6.  A name/value pair
+   with an empty value supplies the variable.  The resolved field value
+   is then validated against the syntax of its field.
+
+   A DNS Provider MUST ignore a name/value pair whose name does not
+   correspond to a variable defined in the version of the template it
+   holds.  This allows a Service Provider to supply the variables of
+   more than one version of a template (see Section 11.11).
+
    If the request is valid, the DNS Provider authenticates the user,
    validates user's authorization to modify the DNS zone, obtains
    authorization to apply the template to the DNS and finally applies
    the changes.  This process is described in Section 10.
+
+
+
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 54]
+
+Internet-Draft               Domain Connect                 October 2026
+
 
 8.3.4.  Signature Verification
 
@@ -3014,17 +3039,6 @@ Internet-Draft               Domain Connect                 October 2026
        formed by prepending the "key" parameter value as a label to
        "syncPubKeyDomain" (see Section 6.4).  If no such records are
        found, the processing fails.
-
-
-
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 54]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
    3.  Reassemble key fragments - Collect all TXT records at that host,
        parse each as a "dc-pubkey-record", and concatenate the "d"
@@ -3061,6 +3075,13 @@ Internet-Draft               Domain Connect                 October 2026
    Provider MUST terminate the user flow according to one of the
    following cases:
 
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 55]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
    *  If "redirect_uri" was present in the request and the template's
       "syncRedirectDomain" field is set, the DNS Provider MUST redirect
       the user agent to the "redirect_uri".
@@ -3069,18 +3090,6 @@ Internet-Draft               Domain Connect                 October 2026
 
       -  "state" - If a "state" parameter was present in the request, it
          MUST be echoed back unchanged as "state=" on the redirect URI.
-
-
-
-
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 55]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
    *  If "redirect_uri" was not provided, or if "syncRedirectDomain" is
       not set in the template, the DNS Provider MUST gracefully
@@ -3121,15 +3130,6 @@ Internet-Draft               Domain Connect                 October 2026
       "unsupported_response_type", "invalid_scope", "server_error", or
       "temporarily_unavailable".
 
-   *  "error_description" - OPTIONAL.  A developer-oriented plain-text
-      description of the error, intended for developers rather than the
-      end user and therefore RECOMMENDED to be in English.  The DNS
-      Provider SHOULD keep descriptions vague where disclosure of
-      internal account or domain state would be inappropriate.
-
-
-
-
 
 
 
@@ -3137,6 +3137,12 @@ Kowalik, et al.           Expires 10 April 2027                [Page 56]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+   *  "error_description" - OPTIONAL.  A developer-oriented plain-text
+      description of the error, intended for developers rather than the
+      end user and therefore RECOMMENDED to be in English.  The DNS
+      Provider SHOULD keep descriptions vague where disclosure of
+      internal account or domain state would be inappropriate.
 
       As a RECOMMENDED convention, when the user explicitly cancels the
       operation and the DNS Provider uses "error=access_denied", the
@@ -3180,12 +3186,6 @@ Internet-Draft               Domain Connect                 October 2026
    interval of 5 minutes, following the principles of [RFC8961].
    Shorter or constant intervals add load on the authoritative name
    servers of the zone without making the records visible sooner.  The
-   Service Provider SHOULD continue verification for at least 1 hour
-   after the synchronous flow completes, because a DNS Provider can
-   provision the changes asynchronously after the user has consented.  A
-   shorter timeout can report a template as not applied while its
-   records are still being provisioned.
-
 
 
 
@@ -3193,6 +3193,12 @@ Kowalik, et al.           Expires 10 April 2027                [Page 57]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+   Service Provider SHOULD continue verification for at least 1 hour
+   after the synchronous flow completes, because a DNS Provider can
+   provision the changes asynchronously after the user has consented.  A
+   shorter timeout can report a template as not applied while its
+   records are still being provisioned.
 
    To minimize delays caused by DNS resolver caching, it is RECOMMENDED
    that the Service Provider query a DNS resolver configured with low
@@ -3236,12 +3242,6 @@ Internet-Draft               Domain Connect                 October 2026
    isolation.  For the "host"/"name", "pointsTo" and "target" fields it
    is a shortcut for the value "%fqdn%.".  The trailing dot here is
    equal to the DNS master file notation [RFC1035], which indicates the
-   value is absolute.  For some record types, like "A" or "AAAA" usage
-   of "@" in pointsTo would not render a valid IP address, therefore
-   MUST NOT be used.  Likewise in "NS" record types it would render a
-   circular delegation therefore MUST NOT be used.
-
-
 
 
 
@@ -3249,6 +3249,11 @@ Kowalik, et al.           Expires 10 April 2027                [Page 58]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+   value is absolute.  For some record types, like "A" or "AAAA" usage
+   of "@" in pointsTo would not render a valid IP address, therefore
+   MUST NOT be used.  Likewise in "NS" record types it would render a
+   circular delegation therefore MUST NOT be used.
 
    Aside from the built-in variables above and "@", a template variable-
    name MUST NOT collide with any reserved apply parameter name - the
@@ -3294,17 +3299,17 @@ Internet-Draft               Domain Connect                 October 2026
    therefore the input field values from the template MUST be decoded
    from JSON string encoding before variable substitution.
 
-   Variables are replaced in the template fields in the order they are
-   found.  If a variable is not found in the input, the processing MUST
-   fail.  After a variable is replaced, only the remaining string is
-   used for further variable substitution.
-
 
 
 Kowalik, et al.           Expires 10 April 2027                [Page 59]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+   Variables are replaced in the template fields in the order they are
+   found.  If a variable is not found in the input, the processing MUST
+   fail (see Section 8.3.3).  After a variable is replaced, only the
+   remaining string is used for further variable substitution.
 
    The result of the processing MAY still contain strings containing
    variable expressions coming from Input Values of variable
@@ -3346,11 +3351,6 @@ Internet-Draft               Domain Connect                 October 2026
    a label to the fully qualified "[host.]domain" formed by the apply
    parameters.
 
-9.3.3.  Examples of host processing
-
-   EXAMPLE: Template records example
-
-
 
 
 
@@ -3361,6 +3361,10 @@ Kowalik, et al.           Expires 10 April 2027                [Page 60]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+9.3.3.  Examples of host processing
+
+   EXAMPLE: Template records example
 
    [{
        "type": "CNAME",
@@ -3405,11 +3409,7 @@ Internet-Draft               Domain Connect                 October 2026
    services together only the DNS Provider is able to determine the
    valid shape of a SPF TXT record.
 
-   One solution to this problem is to merge all related records.  At the
-   highest level, this means taking everything between the "v=spf1" and
-   the "all" from each of the records and merging them together,
-   terminating with a hard-coded modifier on "all" at the end.  For an
-   SPF record to fulfill its purpose of protection against malicious
+
 
 
 
@@ -3418,6 +3418,11 @@ Kowalik, et al.           Expires 10 April 2027                [Page 61]
 Internet-Draft               Domain Connect                 October 2026
 
 
+   One solution to this problem is to merge all related records.  At the
+   highest level, this means taking everything between the "v=spf1" and
+   the "all" from each of the records and merging them together,
+   terminating with a hard-coded modifier on "all" at the end.  For an
+   SPF record to fulfill its purpose of protection against malicious
    email delivery, it is RECOMMENDED to use a fixed modifier "~"
    advising lower rating of the messages from other sources not
    specified in SPF, however DNS Provider MAY set this modifier at their
@@ -3459,12 +3464,7 @@ Internet-Draft               Domain Connect                 October 2026
    DNS Provider SHOULD also allow the end user to modify the SPF record
    after merging.
 
-   Due to merging step in between, the resulting SPF TXT records are
-   considered non-essential.  That means the user may decide to override
-   the final calculated value or remove the whole SPF record.  This
-   action MUST NOT lead to removal of any related templates in conflict
-   detection and template integrity routines if implemented by the DNS
-   Provider.
+
 
 
 
@@ -3473,6 +3473,13 @@ Kowalik, et al.           Expires 10 April 2027                [Page 62]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+   Due to merging step in between, the resulting SPF TXT records are
+   considered non-essential.  That means the user may decide to override
+   the final calculated value or remove the whole SPF record.  This
+   action MUST NOT lead to removal of any related templates in conflict
+   detection and template integrity routines if implemented by the DNS
+   Provider.
 
    If the existing TXT record makes the merging operation not possible,
    the DNS Provider MUST handle this situation the same way as a
@@ -3512,6 +3519,17 @@ Internet-Draft               Domain Connect                 October 2026
    conflict detection against applied templates in order to maintain
    integrity.
 
+
+
+
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 63]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
 10.2.  Steps to Apply a Template
 
    The following steps give an overview of the template application
@@ -3521,14 +3539,6 @@ Internet-Draft               Domain Connect                 October 2026
        the DNS Provider MUST verify that the template's "syncBlock"
        field is not "true".  If it is, the DNS Provider MUST NOT process
        the request and MUST return an error.
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 63]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
    2.  Verify zone ownership - The DNS Provider MUST verify that the
        target zone identified by "domain" is present in the user's
@@ -3569,6 +3579,13 @@ Internet-Draft               Domain Connect                 October 2026
        records and, where applicable, template instances that would be
        removed upon application (see Section 10.5).
 
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 64]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
    7.  Obtain user authorization - The DNS Provider presents the
        intended changes and the pre-calculated conflict consequences to
        the user and obtains explicit authorization before proceeding
@@ -3577,14 +3594,6 @@ Internet-Draft               Domain Connect                 October 2026
        a.  abort if authorization not granted
 
    8.  Apply changes - After authorization is granted:
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 64]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
        a.  Remove all records pre-calculated for removal from the zone.
 
@@ -3624,15 +3633,6 @@ Internet-Draft               Domain Connect                 October 2026
    be excluded from all template processing steps and MUST NOT be
    written to the zone.
 
-   If the "groupId" parameter is supplied but no record in the template
-   carries a "groupId" that matches any of the specified identifiers
-   (i.e., the active record set consists solely of ungrouped records or
-   is empty), the DNS Provider MUST return an error and MUST NOT make
-   any changes to the zone.
-
-
-
-
 
 
 
@@ -3641,6 +3641,12 @@ Kowalik, et al.           Expires 10 April 2027                [Page 65]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+   If the "groupId" parameter is supplied but no record in the template
+   carries a "groupId" that matches any of the specified identifiers
+   (i.e., the active record set consists solely of ungrouped records or
+   is empty), the DNS Provider MUST return an error and MUST NOT make
+   any changes to the zone.
 
 10.3.1.  Group Filtering and Template State
 
@@ -3685,18 +3691,18 @@ Internet-Draft               Domain Connect                 October 2026
    *  TXT record conflict detection is governed by the
       "txtConflictMatchingMode" property of the template record:
 
-      -  "None" - the record does not conflict with any other TXT
-         record.  This is the default.
-
-      -  "All" - the record conflicts with any other TXT record on the
-         same host.
-
 
 
 Kowalik, et al.           Expires 10 April 2027                [Page 66]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+      -  "None" - the record does not conflict with any other TXT
+         record.  This is the default.
+
+      -  "All" - the record conflicts with any other TXT record on the
+         same host.
 
       -  "Prefix" - the record conflicts with any other TXT record on
          the same host whose value starts with
@@ -3741,18 +3747,17 @@ Internet-Draft               Domain Connect                 October 2026
    this behavior and MUST be set to "Always" (the default) for such
    records.
 
-   A DNS Provider that maintains applied template state MUST treat an
-   attempt of removal or modification of such an essential record as a
-   conflict indicator, and MUST require the full template to be removed
-   or abort.
-
-
 
 
 Kowalik, et al.           Expires 10 April 2027                [Page 67]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+   A DNS Provider that maintains applied template state MUST treat an
+   attempt of removal or modification of such an essential record as a
+   conflict indicator, and MUST require the full template to be removed
+   or abort.
 
    Records with "essential=OnApply" MUST be applied when the template is
    first applied, but MAY be subsequently removed or altered - by the
@@ -3795,11 +3800,6 @@ Internet-Draft               Domain Connect                 October 2026
    referencing it is removed, and MUST remove it only when no remaining
    instance still requires it.
 
-10.6.  User Authorization of Changes
-
-   It is ultimately left to the DNS Provider to determine the amount of
-   disclosure and/or conflict detection.
-
 
 
 
@@ -3809,6 +3809,11 @@ Kowalik, et al.           Expires 10 April 2027                [Page 68]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+10.6.  User Authorization of Changes
+
+   It is ultimately left to the DNS Provider to determine the amount of
+   disclosure and/or conflict detection.
 
    The DNS Provider MUST inform the user of the service that is about to
    be enabled when requesting authorization.  If the user wishes to
@@ -3852,11 +3857,6 @@ Internet-Draft               Domain Connect                 October 2026
    The DNS Provider MUST remove all conflicting templates and records
    from the target zone.
 
-   The DNS Provider MUST apply all records of the template in totality
-   as one atomic operation.
-
-
-
 
 
 
@@ -3866,6 +3866,9 @@ Kowalik, et al.           Expires 10 April 2027                [Page 69]
 Internet-Draft               Domain Connect                 October 2026
 
 
+   The DNS Provider MUST apply all records of the template in totality
+   as one atomic operation.
+
 10.8.  Examples
 
    Examples of template processing are in Appendix A.
@@ -3873,8 +3876,6 @@ Internet-Draft               Domain Connect                 October 2026
 11.  Operational Considerations
 
    This section follows the guidelines of [I-D.ietf-opsawg-rfc5706bis].
-   It summarizes considerations specified elsewhere in this document,
-   and lists the topics that do not apply in Section 11.12.
 
 11.1.  Management Model
 
@@ -3897,23 +3898,22 @@ Internet-Draft               Domain Connect                 October 2026
       Section 10);
 
    *  the local policies of a DNS Provider that govern template
-      application (see Section 11.9).
+      application (see Section 11.10).
 
    Each entity is managed by the party that owns it, through interfaces
    of its own.  Templates reach the DNS Provider through out-of-band
-   onboarding (see Section 12.5).  How the resulting zone changes reach
+   onboarding (see Section 6.3.4).  How the resulting zone changes reach
    the authoritative servers is outside the scope of this document.
 
    This document deliberately defines no standardized management
    protocol, Information Model, or Data Model for these entities.
-   Onboarding a template is a bilateral trust decision that involves
+   Onboarding a template is a bilateral decision that possibly involves
    human review (see Section 12.5), and is not suited to a generic
    management interface.  The other entities are internal to a single
    operator.  The onboarding effort grows with the number of DNS
    Providers a Service Provider reaches.  The deployed base of [DC-SPEC]
    has operated at this scale without a standardized management
    interface.
-
 
 
 
@@ -3928,12 +3928,23 @@ Internet-Draft               Domain Connect                 October 2026
    record, which can be synthesized or delegated by CNAME (see
    Section 7), the end-points of Section 8, and the consent user
    experience (see Section 10.6).  A Service Provider onboards its
-   templates, optionally publishes a signing key, and implements
-   discovery and verification of changes.
+   templates with DNS Providers, optionally publishes a signing key, and
+   implements discovery and verification of changes.
 
-   Deployment is incremental.  Templates are onboarded one at a time,
-   and a DNS Provider decides per zone whether to offer Domain Connect
-   (see Section 7).
+   Deployment may be incremental.  Templates may be onboarded one at a
+   time, and a DNS Provider may decide per zone whether to offer Domain
+   Connect (see Section 7).
+
+   A Service Provider can restrict the DNS Providers it works with, for
+   example to an allow list of DNS Providers whose flows it has tested.
+   Such a restriction limits the adoption of the protocol and fragments
+   the user experience, because users of DNS Providers outside the list
+   fall back to manual configuration.  A Service Provider that maintains
+   such a list benefits from reviewing its discovery logs regularly (see
+   Section 11.9) and adding the DNS Providers its users rely on.  It is
+   likewise beneficial for DNS Providers to publish contact information
+   for integration inquiries, so that Service Providers can arrange to
+   test the flows.
 
    The defaults of the template format and of public key publication
    favor conservative behavior.  For example, records are essential
@@ -3958,18 +3969,7 @@ Internet-Draft               Domain Connect                 October 2026
    clarified processing and new optional elements, so that each party
    can migrate independently.  A template written for [DC-SPEC] is
    processed as "templateSpecVersion" "1" (see Section 6.1.1), and
-   remains usable if it conforms to the syntax in Section 3.
-
-   A DNS Provider that implements [DC-SPEC] conforms to this document by
-   addressing the following points:
-
-   *  Its "_domainconnect" record content conforms to the validity rules
-      of Section 7.
-
-   *  It treats every unsigned apply request as susceptible to phishing,
-      as described in Section 10.6, independent of the deprecated
-      "warnPhishing" flag.
-
+   remains usable.
 
 
 
@@ -3978,9 +3978,19 @@ Kowalik, et al.           Expires 10 April 2027                [Page 71]
 Internet-Draft               Domain Connect                 October 2026
 
 
+   A DNS Provider that implements [DC-SPEC] conforms to this document by
+   addressing the following points:
+
+   *  Its "_domainconnect" record content conforms to the validity rules
+      of Section 7.
+
    *  It verifies signatures over the query string as received (see
       Section 8.3.4), which accepts signatures generated under either
       document.
+
+   *  It treats every unsigned apply request as susceptible to phishing,
+      as described in Section 10.6, independent of the deprecated
+      "warnPhishing" flag.
 
    *  It applies the ignore-unknown and must-understand rules of
       Section 4.3.
@@ -4003,7 +4013,7 @@ Internet-Draft               Domain Connect                 October 2026
    *  It does not set the deprecated "warnPhishing" flag in new
       templates.  It continues to set the deprecated "shared" flag
       together with "sharedProviderName" where DNS Providers predating
-      version 2.2 of [DC-SPEC] are to be supported (see Section 6.1).
+      version 2.2 of [DC-SPEC] supported (see Section 6.1).
 
    *  It uses "crit" and "templateSpecVersion" with the limits of
       Section 12.4 in mind, and establishes support for them during
@@ -4014,9 +4024,15 @@ Internet-Draft               Domain Connect                 October 2026
    submitting the updated version.  A DNS Provider that still holds the
    earlier version ignores the signature (see Section 8.3.4), and one
    that holds the updated version rejects unsigned requests (see
-   Section 8.3.2.1).  An update that removes "syncPubKeyDomain" or
-   widens "syncRedirectDomain" is subject to the re-review described in
-   Section 12.5.
+   Section 8.3.2.1).
+
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 72]
+
+Internet-Draft               Domain Connect                 October 2026
+
 
 11.4.  Dependencies on Other Protocols
 
@@ -4026,14 +4042,6 @@ Internet-Draft               Domain Connect                 October 2026
    Settings End-Point, the Query Supported Template end-point and the
    synchronous flow.  The synchronous flow also relies on a user agent
    capable of following redirects, on the user authentication mechanisms
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 72]
-
-Internet-Draft               Domain Connect                 October 2026
-
-
    of the DNS Provider, and on the error codes of [RFC6749].  Signatures
    use algorithm identifiers of [RFC7518].  Template records are subject
    to the constraints of the DNS protocol, notably [RFC2181], as
@@ -4042,18 +4050,15 @@ Internet-Draft               Domain Connect                 October 2026
 11.5.  Impact on DNS and Network Operation
 
    Domain Connect produces ordinary DNS records and introduces no new
-   behavior in DNS resolution.  Its interactions with the DNS are
-   limited to the following: TTL reconciliation within an RRset (see
-   Section 10.2), coexistence rules of the DNS protocol (see
-   Section 10.4), the constraints of merged SPF records (see
-   Section 9.4), and the additional queries issued for discovery, for
-   retrieval of signing keys (see Section 8.3.4) and for verification of
-   changes (see Section 8.4).
+   behavior in DNS resolution.
 
-   Verification of changes issues about 17 queries to each authoritative
-   name server during the recommended hour (see Section 8.4).  The
-   public Settings End-Point and Query Supported Template end-point can
-   be queried at high rates, including by automated clients.  DNS
+   Verification of changes issues a number of queries (depending on
+   number of Resource Records generated by the template) to
+   authoritative name servers during the recommended time period after
+   template application (see Section 8.4).
+
+   The public Settings End-Point and Query Supported Template end-point
+   can be queried at high rates, including by automated clients.  DNS
    Providers can rate-limit them, and Service Providers back off (see
    Section 7).
 
@@ -4064,20 +4069,15 @@ Internet-Draft               Domain Connect                 October 2026
    user's authenticated session from the user, and treats its consent as
    the user's.
 
-11.6.  Limits on Scale
+11.6.  Limits
 
    Limits on the length of identifiers and display strings are part of
    the syntax in Section 3.
 
-   A DNS Provider bounds the size of the templates it onboards and the
-   number of their records (see Section 4.2), which also bounds the
-   records written by an apply request and the full template object
-   returned by Section 8.2.  The value of 20000 octets that DNS
-   Providers accept is twice the size of the largest of the about 2250
-   templates in the public Domain Connect template repository
-   [DC-TEMPLATES] at the time of writing, which is about 10000 octets.
-   The same value bounds the Settings End-Point response that a Service
-   Provider accepts during discovery (see Section 12.2).
+
+
+
+
 
 
 
@@ -4089,6 +4089,16 @@ Kowalik, et al.           Expires 10 April 2027                [Page 73]
 
 Internet-Draft               Domain Connect                 October 2026
 
+
+   A DNS Provider bounds the size of the templates it onboards and the
+   number of their records (see Section 4.2), which also bounds the
+   records written by an apply request and the full template object
+   returned by Section 8.2.  The value of 20000 octets that DNS
+   Providers accept is twice the size of the largest of the about 2250
+   templates in the public Domain Connect template repository
+   [DC-TEMPLATES] at the time of writing, which is about 10000 octets.
+   The same value bounds the Settings End-Point response that a Service
+   Provider accepts during discovery (see Section 12.2).
 
    Further limits apply to the length of the Apply Template URL (see
    Section 8.3.1), the number of fragments of a public key (see
@@ -4108,12 +4118,15 @@ Internet-Draft               Domain Connect                 October 2026
    A Service Provider can monitor the service as the user experiences it
    by measuring the time from the start of the synchronous flow until
    the applied records are verified, and the share of flows that end in
-   an error or are never verified.  A DNS Provider can monitor the
-   number of apply requests per template, and the number rejected per
-   error code or for a failed signature verification.  No new tooling is
-   needed for these tasks.  Standard DNS query tools and HTTP clients
-   suffice to inspect the "_domainconnect" record, the Settings End-
-   Point, published keys and the zone content.
+   an error or are never verified.
+
+   A DNS Provider can monitor the number of apply requests per template,
+   and the number rejected per error code or for a failed signature
+   verification.
+
+   No new tooling is needed for these tasks.  Standard DNS query tools
+   and HTTP clients suffice to inspect the "_domainconnect" record, the
+   Settings End-Point, published keys and the zone content.
 
 11.8.  Fault Management
 
@@ -4125,9 +4138,18 @@ Internet-Draft               Domain Connect                 October 2026
    notifications.  A failure that occurs after the user has consented,
    for example a queued change that never reaches the authoritative
    servers, is detected only by verification of the zone content (see
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 74]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
    Section 8.4).  Messages and templates are validated against the
    syntax in Section 3 and the rules of each section, so a faulty
-   message can be distinguished from a valid one.
+   message can be distinguished from a valid one.  The means to isolate
+   a faulty party are described in Section 11.11.
 
    To debug a failed interaction, a Service Provider combines the error
    code and description of the error redirect, the "nameServers"
@@ -4137,16 +4159,58 @@ Internet-Draft               Domain Connect                 October 2026
    correlates the error redirect with the request only for the Service
    Provider.
 
+11.9.  Security Operations and Logging
+
+   Records applied through Domain Connect are visible in public DNS, so
+   DNS Providers, Service Providers and third parties can observe
+   changes to a zone.  The circumstances of a change, such as who
+   consented, through which template and with which values, are recorded
+   only by the parties involved.
+
+   A DNS Provider can record each apply request in an audit log.  Useful
+   entries are the time, the authenticated user, the zone and "host",
+   the "providerId", "serviceId" and "version" of the template, the
+   variable values, the "key" parameter and the result of signature
+   verification, the records written and the conflicting records
+   removed, and the outcome or error code.  With such a log, a DNS
+   Provider can identify the zones changed through a phishing-driven
+   request (see Section 12.1), through a template version later found to
+   be malicious (see Section 12.5), or through requests signed with a
+   compromised key (see Section 11.12).  It can also restore the records
+   that were removed.
+
+   Indicators of attack that a DNS Provider can count per template and
+   per "providerId" include signature verification failures, repeated
+   unsigned apply requests for the same template with varying variable
+   values, apply requests with an underscore-prefixed "host" (see
+   Section 12.3), and "redirect_uri" values rejected because they are
+   not covered by "syncRedirectDomain" (see Section 8.3.5).
+
+   A Service Provider can count "_domainconnect" records and Settings
+   End-Point responses rejected as invalid or as pointing to internal
+   addresses (see Section 12.2).
+
+   These logs link a user account to its domains and to the services
+   connected to them.  Variable values and the "state" parameter can
+   carry identifiers of the user at the Service Provider.  Logs are
+   therefore to be protected against unauthorized access and retained
 
 
 
-
-Kowalik, et al.           Expires 10 April 2027                [Page 74]
+Kowalik, et al.           Expires 10 April 2027                [Page 75]
 
 Internet-Draft               Domain Connect                 October 2026
 
 
-11.9.  Configuration Management
+   only as long as their purpose requires.  The same applies to the
+   discovery logs of a Service Provider, which reveal the domains its
+   users connect.
+
+   The protocol defines no accounting.  Usage statistics, for example
+   the number of applies per template, are kept locally by each party,
+   and are subject to the same protection where they identify users.
+
+11.10.  Configuration Management
 
    The local policies of a DNS Provider cover the accepted range or set
    of TTL values (see Section 6.2), the record types supported in
@@ -4165,7 +4229,62 @@ Internet-Draft               Domain Connect                 October 2026
    and group filtering define how a zone moves from one applied
    configuration to another (see Section 10).
 
-11.10.  Key Management
+11.11.  Template Lifecycle
+
+   A Service Provider updates a template by submitting a new version for
+   onboarding, which is reviewed as described in Section 12.5.  The new
+   version carries a changed "version" value (see Section 6.1).  An
+   update does not change template instances already applied.  It takes
+   effect for apply requests received after the DNS Provider deploys it.
+   Instances reflect the new version only when the user applies the
+   template again, which replaces the instance (see Section 10).
+
+   Template updates reach DNS Providers at different times, so different
+   DNS Providers can hold different versions of a template for a while.
+   A Service Provider determines the version a DNS Provider holds
+   through Section 8.2 and builds its apply requests for that version.
+   For the case that the version cannot be determined, template
+   revisions that reuse the existing variables are preferred.  A new
+   variable can be added if the Service Provider supplies it in every
+   request, because a DNS Provider holding the earlier version ignores
+   it (see Section 8.3.2).  A variable is replaced the same way: the
+   Service Provider supplies both the new and the deprecated variable
+   until every DNS Provider holds the new version.
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 76]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
+   The protocol defines no deprecation state for a template.  A Service
+   Provider that discontinues a template asks the DNS Providers to
+   remove it as part of the out-of-band relationship.  A DNS Provider
+   can also withdraw a template on its own, for example when the Service
+   Provider is compromised or the template is abused.  Once a template
+   is withdrawn, Section 8.2 reports it as not supported and apply
+   requests for it fail (see Section 8.3.6).  Withdrawal leaves the
+   records already applied in place, because they are ordinary records
+   in a zone controlled by the user.  The audit log described in
+   Section 11.9 identifies the affected zones.
+
+   The protocol defines no operation that removes an applied template.
+   A user disconnects a service through the interface of the DNS
+   Provider, by removing the template instance where applied template
+   state is maintained, or its records otherwise.  An instance can also
+   be removed by conflict resolution when another template is applied
+   (see Section 10.4).  A Service Provider cannot remove records through
+   this protocol.
+
+   Withdrawal of a template and revocation of a signing key (see
+   Section 11.12) are the means to isolate a faulty or compromised
+   party.  A Service Provider can in turn stop offering Domain Connect
+   for a DNS Provider, for example by removing it from its allow list
+   (see Section 11.2), and direct users to configure the records
+   manually.
+
+11.12.  Key Management
 
    Service Providers distribute their public signing keys in DNS.  The
    key format, its fragmentation into TXT records, and the consistency
@@ -4188,20 +4307,19 @@ Internet-Draft               Domain Connect                 October 2026
    onboarding.  A move to a new algorithm or format follows the same
    rollover as a move to a new key.
 
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 77]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
    A signed apply request carries no expiry.  It can be verified for as
    long as the key named by its "key" parameter is published.  A Service
    Provider therefore rolls over keys with an overlap.  It publishes the
    new key on a new host name within "syncPubKeyDomain", signs new
    requests with it, and removes the old key only after the longest
    expected lifetime of a request signed with the old key has elapsed
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 75]
-
-Internet-Draft               Domain Connect                 October 2026
-
-
    since the last such signature.  That lifetime depends on how the
    Apply Template URL reaches the user.  A redirect followed at once is
    used within seconds, while a URL sent by email can wait for days.  If
@@ -4226,37 +4344,36 @@ Internet-Draft               Domain Connect                 October 2026
    signed with the replacement key.  The protocol defines no revocation
    list and no notification of DNS Providers.
 
-   A signature is verified only when the request is received, never
-   later.  A Service Provider therefore needs a private key only while
-   the matching public key is published, and can destroy it once the
-   public key has been removed from DNS and the TTL of its records has
-   elapsed.
+   A signature is verified only when the request is received.  A Service
+   Provider therefore needs a private key only while the matching public
+   key is published, and can destroy it once the public key has been
+   removed from DNS and the TTL of its records has elapsed.
 
-11.11.  Human-Readable Messages
+11.13.  Human-Readable Messages
 
    Errors returned by the DNS Provider carry a machine-readable error
    code together with an optional developer-oriented description (see
    Section 8.3.6).  User-facing display strings in templates and apply
    parameters are expressed in Unicode (see Section 3).
 
-11.12.  Topics Not Applicable
+11.14.  Topics Not Applicable
 
    The following topics of [I-D.ietf-opsawg-rfc5706bis] do not apply to
    this protocol:
+
+
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 78]
+
+Internet-Draft               Domain Connect                 October 2026
+
 
    *  YANG modules and Information or Data Models: none are defined, for
       the reasons given in Section 11.1.  The template format is a
       protocol data format, not a management model, and no separately
       consumable schema artifact is defined.
-
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 76]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
    *  Data-plane performance, Operations, Administration, and
       Maintenance (OAM) traffic, and new performance metrics: the
@@ -4298,6 +4415,17 @@ Internet-Draft               Domain Connect                 October 2026
    treated as susceptible to phishing by default, and DNS Providers
    display the additional warnings described in Section 10.6.
 
+
+
+
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 79]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
 12.2.  Untrusted DNS Provider Discovery Records
 
    DNS Provider Discovery (see Section 7) requires the Service Provider
@@ -4305,14 +4433,6 @@ Internet-Draft               Domain Connect                 October 2026
    fetch the Settings End-Point at the URL derived from it.  The content
    of this record is controlled by whoever controls the zone, which is
    not necessarily a party the Service Provider trusts.
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 77]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
    A malicious or compromised zone can therefore direct the Service
    Provider's HTTP client at an arbitrary endpoint.  Two classes of
@@ -4351,6 +4471,17 @@ Internet-Draft               Domain Connect                 October 2026
    user waits.  A longer timeout or a larger limit lets a malicious zone
    hold the Service Provider's resources for longer.
 
+
+
+
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 80]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
 12.3.  Underscored Host Names
 
    The "host" apply parameter is supplied by the requesting party and
@@ -4362,14 +4493,6 @@ Internet-Draft               Domain Connect                 October 2026
    could then be applied with such a "host" value to redirect one of
    these underscored names to infrastructure under an attacker's
    control, causing the user to authorize what appears to be an ordinary
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 78]
-
-Internet-Draft               Domain Connect                 October 2026
-
-
    change while in fact delegating certificate issuance, DKIM key
    publication, or DMARC policy.
 
@@ -4406,6 +4529,15 @@ Internet-Draft               Domain Connect                 October 2026
    provenance from the protocol, and the trust decision is made entirely
    during the onboarding process described in Section 4.2.
 
+
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 81]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
    Two classes of attack follow.  In the first, an attacker submits a
    template under its own identity whose records are broader than the
    service it claims to provide, or accepts variables in positions that
@@ -4416,15 +4548,6 @@ Internet-Draft               Domain Connect                 October 2026
    of Changes carries the reputation of the party being impersonated.
    The "providerId" and "serviceId" fields are self-asserted identifiers
    and are not validated by any authority.
-
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 79]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
    DNS Providers therefore treat template onboarding as a trust decision
    rather than a data import, and:
@@ -4457,6 +4580,20 @@ Internet-Draft               Domain Connect                 October 2026
    section applies to all registries established by this document under
    that registry group.
 
+
+
+
+
+
+
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 82]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
    IANA is requested to appoint one or more designated experts for the
    registries in the "Domain Connect Protocol" registry group.  Multiple
    designated experts are preferred, able to represent the perspectives
@@ -4468,19 +4605,6 @@ Internet-Draft               Domain Connect                 October 2026
 
    The following guidance is offered to the designated experts.  It
    describes how to decide whether to approve a registration request.
-
-
-
-
-
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 80]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
    The primary consideration is whether the request contains enough
    information to populate the registry and whether the referenced
@@ -4518,6 +4642,14 @@ Internet-Draft               Domain Connect                 October 2026
    This is distinct from the registration policy of each registry, which
    governs new entries only.
 
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 83]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
 13.2.  Domain Connect Fully Specified Record Types Registry
 
    IANA is requested to create a new registry named "Domain Connect
@@ -4527,16 +4659,6 @@ Internet-Draft               Domain Connect                 October 2026
    Registration policy: Specification Required [RFC8126].
 
    Each entry in the registry includes:
-
-
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 81]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
    *  RR Type: the record type name as it appears in a template record
       "type" field.  The value MUST conform to the dc-type-name syntax
@@ -4576,6 +4698,14 @@ Internet-Draft               Domain Connect                 October 2026
       the named DNS RR TYPE exists in that registry.  For a "Computed"
       type, a "Reserved" type, or any other type for which no
       corresponding DNS RR TYPE exists or would be meaningful, the value
+
+
+
+Kowalik, et al.           Expires 10 April 2027                [Page 84]
+
+Internet-Draft               Domain Connect                 October 2026
+
+
       MUST be "N/A".  Where a "Fully Specified" type would use a name
       that is not yet a registered DNS RR TYPE, or where an entry is
       registered with a "DNS RR TYPE" of "N/A" (such as a "Computed"
@@ -4583,16 +4713,6 @@ Internet-Draft               Domain Connect                 October 2026
       designated experts of the "Resource Record (RR) TYPEs" registry
       before completing the registration, to confirm that the chosen
       name does not collide with an existing or anticipated DNS RR TYPE.
-
-
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 82]
-
-Internet-Draft               Domain Connect                 October 2026
-
 
    *  Kind: the nature of the defining document.  The value MUST be one
       of: "IETF Standard" for types defined in a standards-track RFC,
@@ -4637,15 +4757,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-
-
-
-
-
-
-
-
-Kowalik, et al.           Expires 10 April 2027                [Page 83]
+Kowalik, et al.           Expires 10 April 2027                [Page 85]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -4701,7 +4813,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 84]
+Kowalik, et al.           Expires 10 April 2027                [Page 86]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -4757,7 +4869,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 85]
+Kowalik, et al.           Expires 10 April 2027                [Page 87]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -4813,7 +4925,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 86]
+Kowalik, et al.           Expires 10 April 2027                [Page 88]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -4869,7 +4981,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 87]
+Kowalik, et al.           Expires 10 April 2027                [Page 89]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -4925,7 +5037,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 88]
+Kowalik, et al.           Expires 10 April 2027                [Page 90]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -4981,7 +5093,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 89]
+Kowalik, et al.           Expires 10 April 2027                [Page 91]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5037,7 +5149,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 90]
+Kowalik, et al.           Expires 10 April 2027                [Page 92]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5093,7 +5205,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 91]
+Kowalik, et al.           Expires 10 April 2027                [Page 93]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5149,7 +5261,7 @@ Implementation Status
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 92]
+Kowalik, et al.           Expires 10 April 2027                [Page 94]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5205,7 +5317,7 @@ Acknowledgements
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 93]
+Kowalik, et al.           Expires 10 April 2027                [Page 95]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5216,12 +5328,13 @@ Change History
 
 Change from draft-ietf-dconn-domainconnect-04 to -05
 
-   *  Added Operational Considerations, stating the management model,
-      summarizing the operational aspects of the protocol, describing
-      the migration of existing [DC-SPEC] deployments, and bounding the
-      scale of its protocol elements, with default limits and timers for
-      discovery, template retrieval and verification of changes, and
-      back-off from overloaded DNS Provider end-points.
+   *  Added Operational Considerations.
+
+   *  Required a changed template version with each update, recommended
+      that DNS Providers disclose it, and required DNS Providers to
+      ignore apply variables not defined in the template version they
+      hold and to reject apply requests that lack a variable used by the
+      records being applied.
 
    *  Specified that a DNS Provider ignores a signature on an apply
       request for a template that does not require signing.
@@ -5260,8 +5373,7 @@ Change from draft-ietf-dconn-domainconnect-03 to -04
 
 
 
-
-Kowalik, et al.           Expires 10 April 2027                [Page 94]
+Kowalik, et al.           Expires 10 April 2027                [Page 96]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5317,7 +5429,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 95]
+Kowalik, et al.           Expires 10 April 2027                [Page 97]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5373,7 +5485,7 @@ Change from draft-ietf-dconn-domainconnect-02 to -03
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 96]
+Kowalik, et al.           Expires 10 April 2027                [Page 98]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5429,7 +5541,7 @@ domainconnect-00
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 97]
+Kowalik, et al.           Expires 10 April 2027                [Page 99]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5485,7 +5597,7 @@ Change from -02 to -03
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 98]
+Kowalik, et al.           Expires 10 April 2027               [Page 100]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5541,7 +5653,7 @@ Normative References
 
 
 
-Kowalik, et al.           Expires 10 April 2027                [Page 99]
+Kowalik, et al.           Expires 10 April 2027               [Page 101]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5597,7 +5709,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 100]
+Kowalik, et al.           Expires 10 April 2027               [Page 102]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5653,7 +5765,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 101]
+Kowalik, et al.           Expires 10 April 2027               [Page 103]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5709,7 +5821,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 102]
+Kowalik, et al.           Expires 10 April 2027               [Page 104]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5765,7 +5877,7 @@ Informative References
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 103]
+Kowalik, et al.           Expires 10 April 2027               [Page 105]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5821,7 +5933,7 @@ A.1.  Example Template
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 104]
+Kowalik, et al.           Expires 10 April 2027               [Page 106]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5877,7 +5989,7 @@ A.2.  Example Records: Single static host record
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 105]
+Kowalik, et al.           Expires 10 April 2027               [Page 107]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5933,7 +6045,7 @@ A.4.  Example Records: Generic Record Type CAA
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 106]
+Kowalik, et al.           Expires 10 April 2027               [Page 108]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -5989,7 +6101,7 @@ A.5.  Example: Vendor-Specific Extensions and Critical Markers
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 107]
+Kowalik, et al.           Expires 10 April 2027               [Page 109]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -6045,7 +6157,7 @@ A.6.  Example: Template application to DNS Zone and Conflict Resolution
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 108]
+Kowalik, et al.           Expires 10 April 2027               [Page 110]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -6101,7 +6213,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 109]
+Kowalik, et al.           Expires 10 April 2027               [Page 111]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -6157,7 +6269,7 @@ A.7.  Example: SPF Record Merging
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 110]
+Kowalik, et al.           Expires 10 April 2027               [Page 112]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -6213,7 +6325,7 @@ Internet-Draft               Domain Connect                 October 2026
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 111]
+Kowalik, et al.           Expires 10 April 2027               [Page 113]
 
 Internet-Draft               Domain Connect                 October 2026
 
@@ -6269,4 +6381,4 @@ Authors' Addresses
 
 
 
-Kowalik, et al.           Expires 10 April 2027               [Page 112]
+Kowalik, et al.           Expires 10 April 2027               [Page 114]

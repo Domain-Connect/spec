@@ -1202,12 +1202,11 @@ Table of Contents
       in the "data" field.
 
       The DNS Provider MUST support the core Fully Specified Record
-      Types A, AAAA, CNAME, MX, TXT, SRV.
-      The DNS Provider SHOULD support the "SPFM" Computed Record Type
-      for high interoperability with existing templates.
-      Support for NS, for Generic Record Types, and for any Fully
-      Specified Record Type registered by another specification is
-      OPTIONAL.
+      Types A, AAAA, CNAME, MX, TXT, SRV.  The DNS Provider SHOULD
+      support the "SPFM" Computed Record Type for high interoperability
+      with existing templates.  Support for NS, for Generic Record
+      Types, and for any Fully Specified Record Type registered by
+      another specification is OPTIONAL.
 
       The value MUST conform to the dc-record-type syntax (see
       Section 3).
@@ -2770,14 +2769,16 @@ Table of Contents
       leading "v=spf1" and trailing "all" rule - see: SPF Rules
       (Section 6.2)
 
-   When a template is added or removed with an "SPFM" record in the
-   template, some code would need to take the aggregate value of all
-   "SPFM" records in all templates applied as well as existing SPF TXT
-   record on the host and recalculate the resulting SPF TXT record.  In
-   case several sources specify the same rule with a different policy
-   DNS Provider SHOULD apply the least restrictive one as a result.
-   "soft failure" SHOULD be preferred over "hard failure", "neutral"
-   SHOULD be preferred over "soft failure".
+   When a template containing an "SPFM" record is applied or removed,
+   the DNS Provider recalculates the SPF TXT record on the host of that
+   record by merging the "spfRules" of all applied "SPFM" records for
+   that host with the rules of the existing SPF TXT record.  Rules
+   contributed only by a removed or replaced template MUST NOT be
+   carried over from the existing SPF TXT record.  In case several
+   sources specify the same rule with a different policy DNS Provider
+   SHOULD apply the least restrictive one as a result. "soft failure"
+   SHOULD be preferred over "hard failure", "neutral" SHOULD be
+   preferred over "soft failure".
 
    DNS Provider SHOULD also allow the end user to modify the SPF record
    after merging.
@@ -2941,9 +2942,9 @@ Table of Contents
    "host" MUST NOT be removed before the new records are written,
    regardless of conflict-detection outcome for the active record set,
    however such provider MUST remove the records previously written for
-   the same group(s) before writing the new active record set, in order
-   to avoid accumulation of stale records from superseded group
-   applications.
+   the same group(s) and the records without "groupId" before writing
+   the new active record set, in order to avoid accumulation of stale
+   records from superseded group applications.
 
 10.4.  Conflict Detection
 
@@ -3744,8 +3745,7 @@ Table of Contents
    "Resource Record (RR) TYPEs" registry to cite this document alongside
    the existing references:
 
-   |  OLD: [RFC6895][RFC1035]
-   |  NEW: [RFC6895][RFC1035][This document]
+   |  OLD: [RFC6895][RFC1035] NEW: [RFC6895][RFC1035][This document]
 
    This records, on the DNS side, the obligation to consult the "Domain
    Connect Fully Specified Record Types" registry described above.
@@ -3814,8 +3814,8 @@ Table of Contents
 
                             Macintosh file type code(s):  N/A
 
-   Person email address to contact for further information:  IETF DCONN
-      Working Group <mailto:dconn@ietf.org>
+   Person & email address to contact for further information:  IETF
+      DCONN Working Group <mailto:dconn@ietf.org>
 
    Intended usage:  COMMON
 
@@ -3833,7 +3833,7 @@ DNS Providers
 
 Open Source
 
-   *  Server library (Python):https://github.com/Domain-Connect/
+   *  Server library (Python): https://github.com/Domain-Connect/
       DomainConnectApplyZone
 
 Proprietary implementations
@@ -3847,11 +3847,10 @@ Service Providers
 
 Open Source
 
-   *  Example service:
-      https://exampleservice.domainconnect.org/https://github.com/
-      Domain-Connect/exampleservice
+   *  Example service: https://exampleservice.domainconnect.org/
+      https://github.com/Domain-Connect/exampleservice
 
-   *  Client library (Python):https://github.com/Domain-Connect/
+   *  Client library (Python): https://github.com/Domain-Connect/
       domainconnect_python
 
 Proprietary implementations
@@ -3884,7 +3883,11 @@ Change History
 
 Change from draft-ietf-dconn-domainconnect-04 to -05
 
-   i.  replace with the first entry on -05 ...
+   *  Clarified that SPF merging drops rules contributed only by a
+      removed or replaced template.
+
+   *  Clarified that a group-filtered apply also replaces previously
+      written records without "groupId".
 
 Change from draft-ietf-dconn-domainconnect-03 to -04
 
@@ -4120,130 +4123,209 @@ Change from draft-carney-regext-domainconnect-00 to -01
 
 Normative References
 
-   [RFC1035]  Mockapetris, P., "Domain names - implementation and
-              specification", STD 13, DOI 10.17487/RFC1035, BCP 13,
-              RFC 1035, November 1987,
+   [RFC1035]  Mockapetris, P., "P. Mockapetris. Domain names -
+              implementation and specification. Report no. RFC1035. STD,
+              no. 13. RFC Publisher, 1987. Available at:
+              https://www.rfc-editor.org/info/rfc1035.",
+              DOI 10.17487/RFC1035, STD 13, RFC 1035, November 1987,
               <https://www.rfc-editor.org/info/rfc1035>.
 
-   [RFC2782]  Gulbrandsen, A., Vixie, P., and L. Esibov, "A DNS RR for
-              specifying the location of services (DNS SRV)", IETF,
+   [RFC2782]  Gulbrandsen, A., Vixie, P., Esibov, L., and IETF, "A.
+              Gulbrandsen, P. Vixie, L. Esibov, and INTERNET ENGINEERING
+              TASK FORCE (IETF). A DNS RR for specifying the location of
+              services (DNS SRV). Report no. RFC2782. RFC, no. 2782. RFC
+              Publisher, 2000. Available at:
+              https://www.rfc-editor.org/info/rfc2782.",
               DOI 10.17487/RFC2782, RFC 2782, February 2000,
               <https://www.rfc-editor.org/info/rfc2782>.
 
-   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
-              Requirement Levels", IETF, DOI 10.17487/RFC2119, BCP 14,
-              RFC 2119, March 1997,
+   [RFC2119]  Bradner, S., "S. Bradner. Key words for use in RFCs to
+              Indicate Requirement Levels. Report no. RFC2119. BCP, no.
+              14. RFC Publisher, 1997. Available at:
+              https://www.rfc-editor.org/info/rfc2119.",
+              DOI 10.17487/RFC2119, BCP 14, RFC 2119, March 1997,
               <https://www.rfc-editor.org/info/rfc2119>.
 
-   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
-              2119 Key Words", IETF, DOI 10.17487/RFC8174, BCP 14,
-              RFC 8174, May 2017,
+   [RFC8174]  Leiba, B., "B. Leiba. Ambiguity of Uppercase vs Lowercase
+              in RFC 2119 Key Words. Report no. RFC8174. BCP, no. 14.
+              RFC Publisher, 2017. Available at:
+              https://www.rfc-editor.org/info/rfc8174.",
+              DOI 10.17487/RFC8174, BCP 14, RFC 8174, May 2017,
               <https://www.rfc-editor.org/info/rfc8174>.
 
-   [RFC7208]  Kitterman, S., "Sender Policy Framework (SPF) for
-              Authorizing Use of Domains in Email, Version 1", IETF,
+   [RFC7208]  Kitterman, S. and IETF, "S. Kitterman and INTERNET
+              ENGINEERING TASK FORCE (IETF). Sender Policy Framework
+              (SPF) for Authorizing Use of Domains in Email, Version 1.
+              Report no. RFC7208. RFC, no. 7208. RFC Publisher, 2014.
+              Available at: https://www.rfc-editor.org/info/rfc7208.",
               DOI 10.17487/RFC7208, RFC 7208, April 2014,
               <https://www.rfc-editor.org/info/rfc7208>.
 
-   [RFC6749]  Hardt, D., "The OAuth 2.0 Authorization Framework", IETF,
+   [RFC6749]  Hardt, D. and IETF, "INTERNET ENGINEERING TASK FORCE
+              (IETF). The OAuth 2.0 Authorization Framework. Report no.
+              RFC6749. RFC, no. 6749. RFC Publisher, 2012. Available at:
+              https://www.rfc-editor.org/info/rfc6749.",
               DOI 10.17487/RFC6749, RFC 6749, October 2012,
               <https://www.rfc-editor.org/info/rfc6749>.
 
-   [RFC3597]  Gustafsson, A., "Handling of Unknown DNS Resource Record
-              (RR) Types", IETF, DOI 10.17487/RFC3597, RFC 3597,
-              September 2003, <https://www.rfc-editor.org/info/rfc3597>.
+   [RFC3597]  Gustafsson, A. and IETF, "A. Gustafsson and INTERNET
+              ENGINEERING TASK FORCE (IETF). Handling of Unknown DNS
+              Resource Record (RR) Types. Report no. RFC3597. RFC, no.
+              3597. RFC Publisher, 2003. Available at:
+              https://www.rfc-editor.org/info/rfc3597.",
+              DOI 10.17487/RFC3597, RFC 3597, September 2003,
+              <https://www.rfc-editor.org/info/rfc3597>.
 
-   [RFC8259]  Bray, T., "The JavaScript Object Notation (JSON) Data
-              Interchange Format", IETF, STD 90, DOI 10.17487/RFC8259,
-              BCP 90, RFC 8259, December 2017,
+   [RFC8259]  Bray, T. and IETF, "INTERNET ENGINEERING TASK FORCE
+              (IETF). The JavaScript Object Notation (JSON) Data
+              Interchange Format. Report no. RFC8259. STD, no. 90. RFC
+              Publisher, 2017. Available at:
+              https://www.rfc-editor.org/info/rfc8259.",
+              DOI 10.17487/RFC8259, STD 90, RFC 8259, December 2017,
               <https://www.rfc-editor.org/info/rfc8259>.
 
-   [RFC8552]  Crocker, D., "Scoped Interpretation of DNS Resource
-              Records through "Underscored" Naming of Attribute Leaves",
-              IETF, DOI 10.17487/RFC8552, BCP 222, RFC 8552, March 2019,
+   [RFC8552]  Crocker, D. and IETF, "D. Crocker and INTERNET ENGINEERING
+              TASK FORCE (IETF). Scoped Interpretation of DNS Resource
+              Records through "Underscored" Naming of Attribute Leaves.
+              Report no. RFC8552. BCP, no. 222. RFC Publisher, 2019.
+              Available at: https://www.rfc-editor.org/info/rfc8552.",
+              DOI 10.17487/RFC8552, BCP 222, RFC 8552, March 2019,
               <https://www.rfc-editor.org/info/rfc8552>.
 
-   [RFC3986]  Berners-Lee, T., Fielding, R., and L. Masinter, "Uniform
-              Resource Identifier (URI): Generic Syntax", IETF, STD 66,
-              DOI 10.17487/RFC3986, BCP 66, RFC 3986, January 2005,
+   [RFC3986]  Berners-Lee, T., Fielding, R., and L. Masinter, "T.
+              Berners-Lee, R. Fielding, and L. Masinter. Uniform
+              Resource Identifier (URI): Generic Syntax. Report no.
+              RFC3986. STD, no. 66. RFC Publisher, 2005. Available at:
+              https://www.rfc-editor.org/info/rfc3986.",
+              DOI 10.17487/RFC3986, STD 66, RFC 3986, January 2005,
               <https://www.rfc-editor.org/info/rfc3986>.
 
-   [RFC7518]  Jones, M., "JSON Web Algorithms (JWA)", IETF,
+   [RFC7518]  Jones, M. and IETF, "M. Jones and INTERNET ENGINEERING
+              TASK FORCE (IETF). JSON Web Algorithms (JWA). Report no.
+              RFC7518. RFC, no. 7518. RFC Publisher, 2015. Available at:
+              https://www.rfc-editor.org/info/rfc7518.",
               DOI 10.17487/RFC7518, RFC 7518, May 2015,
               <https://www.rfc-editor.org/info/rfc7518>.
 
-   [RFC6335]  Cotton, M., Eggert, L., Touch, J., Westerlund, M., and S.
-              Cheshire, "Internet Assigned Numbers Authority (IANA)
+   [RFC6335]  Cotton, M., Eggert, L., Touch, J., Westerlund, M.,
+              Cheshire, S., and IETF, "M. Cotton, L. Eggert, J. Touch,
+              M. Westerlund, S. Cheshire, and INTERNET ENGINEERING TASK
+              FORCE (IETF). Internet Assigned Numbers Authority (IANA)
               Procedures for the Management of the Service Name and
-              Transport Protocol Port Number Registry", IETF,
+              Transport Protocol Port Number Registry. Report no.
+              RFC6335. BCP, no. 165. RFC Publisher, 2011. Available at:
+              https://www.rfc-editor.org/info/rfc6335.",
               DOI 10.17487/RFC6335, BCP 165, RFC 6335, August 2011,
               <https://www.rfc-editor.org/info/rfc6335>.
 
-   [RFC6895]  3rd, D. E., "Domain Name System (DNS) IANA
-              Considerations", IETF, DOI 10.17487/RFC6895, BCP 42,
-              RFC 6895, April 2013,
+   [RFC6895]  Eastlake 3rd, D. and IETF, "D. Eastlake 3rd and INTERNET
+              ENGINEERING TASK FORCE (IETF). Domain Name System (DNS)
+              IANA Considerations. Report no. RFC6895. BCP, no. 42. RFC
+              Publisher, 2013. Available at:
+              https://www.rfc-editor.org/info/rfc6895.",
+              DOI 10.17487/RFC6895, BCP 42, RFC 6895, April 2013,
               <https://www.rfc-editor.org/info/rfc6895>.
 
    [RFC6570]  Gregorio, J., Fielding, R., Hadley, M., Nottingham, M.,
-              and D. Orchard, "URI Template", IETF,
+              and D. Orchard, "J. Gregorio, R. Fielding, M. Hadley, M.
+              Nottingham, and D. Orchard. URI Template. Report no.
+              RFC6570. RFC, no. 6570. RFC Publisher, 2012. Available at:
+              https://www.rfc-editor.org/info/rfc6570.",
               DOI 10.17487/RFC6570, RFC 6570, March 2012,
               <https://www.rfc-editor.org/info/rfc6570>.
 
-   [RFC5234]  Overell, P. and D. Crocker, "Augmented BNF for Syntax
-              Specifications: ABNF", IETF, STD 68, DOI 10.17487/RFC5234,
-              BCP 68, RFC 5234, January 2008,
+   [RFC5234]  Crocker, D. and P. Overell, "P. Overell. Augmented BNF for
+              Syntax Specifications: ABNF. Report no. RFC5234. STD, no.
+              68. RFC Publisher, 2008. Available at:
+              https://www.rfc-editor.org/info/rfc5234.",
+              DOI 10.17487/RFC5234, STD 68, RFC 5234, January 2008,
               <https://www.rfc-editor.org/info/rfc5234>.
 
-   [RFC4648]  Josefsson, S., "The Base16, Base32, and Base64 Data
-              Encodings", IETF, DOI 10.17487/RFC4648, RFC 4648, October
-              2006, <https://www.rfc-editor.org/info/rfc4648>.
+   [RFC4648]  Josefsson, S., "S. Josefsson. The Base16, Base32, and
+              Base64 Data Encodings. Report no. RFC4648. RFC, no. 4648.
+              RFC Publisher, 2006. Available at:
+              https://www.rfc-editor.org/info/rfc4648.",
+              DOI 10.17487/RFC4648, RFC 4648, October 2006,
+              <https://www.rfc-editor.org/info/rfc4648>.
 
-   [RFC5891]  Klensin, J., "Internationalized Domain Names in
-              Applications (IDNA): Protocol", IETF,
+   [RFC5891]  Klensin, J. and IETF, "J. Klensin and INTERNET ENGINEERING
+              TASK FORCE (IETF). Internationalized Domain Names in
+              Applications (IDNA): Protocol. Report no. RFC5891. RFC,
+              no. 5891. RFC Publisher, 2010. Available at:
+              https://www.rfc-editor.org/info/rfc5891.",
               DOI 10.17487/RFC5891, RFC 5891, August 2010,
               <https://www.rfc-editor.org/info/rfc5891>.
 
-   [RFC5890]  Klensin, J., "Internationalized Domain Names for
-              Applications (IDNA): Definitions and Document Framework",
-              IETF, DOI 10.17487/RFC5890, RFC 5890, August 2010,
+   [RFC5890]  Klensin, J. and IETF, "J. Klensin and INTERNET ENGINEERING
+              TASK FORCE (IETF). Internationalized Domain Names for
+              Applications (IDNA): Definitions and Document Framework.
+              Report no. RFC5890. RFC, no. 5890. RFC Publisher, 2010.
+              Available at: https://www.rfc-editor.org/info/rfc5890.",
+              DOI 10.17487/RFC5890, RFC 5890, August 2010,
               <https://www.rfc-editor.org/info/rfc5890>.
 
-   [RFC9839]  Bray, T. and P. Hoffman, "Unicode Character Repertoire
-              Subsets", IETF, DOI 10.17487/RFC9839, RFC 9839, August
-              2025, <https://www.rfc-editor.org/info/rfc9839>.
+   [RFC9839]  Bray, T. and P. Hoffman, "T. Bray and P. Hoffman. Unicode
+              Character Repertoire Subsets. Report no. RFC9839. RFC, no.
+              9839. RFC Publisher, 2025. Available at:
+              https://www.rfc-editor.org/info/rfc9839.",
+              DOI 10.17487/RFC9839, RFC 9839, August 2025,
+              <https://www.rfc-editor.org/info/rfc9839>.
 
-   [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
-              Writing an IANA Considerations Section in RFCs", IETF,
+   [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "M. Cotton, B.
+              Leiba, and T. Narten. Guidelines for Writing an IANA
+              Considerations Section in RFCs. Report no. RFC8126. BCP,
+              no. 26. RFC Publisher, 2017. Available at:
+              https://www.rfc-editor.org/info/rfc8126.",
               DOI 10.17487/RFC8126, BCP 26, RFC 8126, June 2017,
               <https://www.rfc-editor.org/info/rfc8126>.
 
-   [RFC9499]  Hoffman, P. and K. Fujiwara, "DNS Terminology", IETF,
+   [RFC9499]  Hoffman, P., Fujiwara, K., and IETF, "P. Hoffman, K.
+              Fujiwara, and INTERNET ENGINEERING TASK FORCE (IETF). DNS
+              Terminology. Report no. RFC9499. BCP, no. 219. RFC
+              Publisher, 2024. Available at:
+              https://www.rfc-editor.org/info/rfc9499.",
               DOI 10.17487/RFC9499, BCP 219, RFC 9499, March 2024,
               <https://www.rfc-editor.org/info/rfc9499>.
 
-   [RFC6838]  Freed, N., Klensin, J., and T. Hansen, "Media Type
-              Specifications and Registration Procedures", IETF,
+   [RFC6838]  Freed, N., Klensin, J., Hansen, T., and IETF, "N. Freed,
+              J. Klensin, T. Hansen, and INTERNET ENGINEERING TASK FORCE
+              (IETF). Media Type Specifications and Registration
+              Procedures. Report no. RFC6838. BCP, no. 13. RFC
+              Publisher, 2013. Available at:
+              https://www.rfc-editor.org/info/rfc6838.",
               DOI 10.17487/RFC6838, BCP 13, RFC 6838, January 2013,
               <https://www.rfc-editor.org/info/rfc6838>.
 
-   [RFC9110]  Fielding, R., Nottingham, M., and J. Reschke, "HTTP
-              Semantics", IETF, STD 97, DOI 10.17487/RFC9110, BCP 97,
-              RFC 9110, June 2022,
+   [RFC9110]  Fielding, R., Nottingham, M., Reschke, J., and IETF,
+              "INTERNET ENGINEERING TASK FORCE (IETF). HTTP Semantics.
+              Report no. RFC9110. STD, no. 97. RFC Publisher, 2022.
+              Available at: https://www.rfc-editor.org/info/rfc9110.",
+              DOI 10.17487/RFC9110, STD 97, RFC 9110, June 2022,
               <https://www.rfc-editor.org/info/rfc9110>.
 
-   [RFC2181]  Elz, R. and R. Bush, "Clarifications to the DNS
-              Specification", IETF, DOI 10.17487/RFC2181, RFC 2181, July
-              1997, <https://www.rfc-editor.org/info/rfc2181>.
+   [RFC2181]  Elz, R., Bush, R., and IETF, "R. Elz, R. Bush, and
+              INTERNET ENGINEERING TASK FORCE (IETF). Clarifications to
+              the DNS Specification. Report no. RFC2181. RFC, no. 2181.
+              RFC Publisher, 1997. Available at:
+              https://www.rfc-editor.org/info/rfc2181.",
+              DOI 10.17487/RFC2181, RFC 2181, July 1997,
+              <https://www.rfc-editor.org/info/rfc2181>.
 
 Informative References
 
-   [RFC6839]  Hansen, T. and A. Melnikov, "Additional Media Type
-              Structured Syntax Suffixes", IETF, DOI 10.17487/RFC6839,
-              RFC 6839, January 2013,
+   [RFC6839]  Hansen, T., Melnikov, A., and IETF, "T. Hansen, A.
+              Melnikov, and INTERNET ENGINEERING TASK FORCE (IETF).
+              Additional Media Type Structured Syntax Suffixes. Report
+              no. RFC6839. RFC, no. 6839. RFC Publisher, 2013. Available
+              at: https://www.rfc-editor.org/info/rfc6839.",
+              DOI 10.17487/RFC6839, RFC 6839, January 2013,
               <https://www.rfc-editor.org/info/rfc6839>.
 
-   [DC-SPEC]  Blinn, A., Kerola, S., and P. Kowalik, "Domain Connect
-              Specification, Version 2.3 Rev. 67", 2 March 2025,
+   [DC-SPEC]  Blinn, A., Kerola, S., and P. Kowalik, "BLINN, A., S.
+              KEROLA, and P. KOWALIK. Domain Connect Specification,
+              Version 2.3 Rev. 67. Domain Connect Community, Available
+              at: https://github.com/Domain-Connect/spec/blob/rev.67/
+              Domain%20Connect%20Spec%20Draft.adoc.",
               <https://github.com/Domain-Connect/spec/blob/rev.67/
               Domain%20Connect%20Spec%20Draft.adoc>.
 
@@ -4540,9 +4622,25 @@ A.7.  Example: SPF Record Merging
    er.
    example ~all"
 
+   In the last step the Newsletter template is removed (e.g. as result
+   of other conflicting template applied).  The rule
+   "include:_spf.newsletter.example" was contributed only by the
+   Newsletter template, so it is removed from the SPF TXT record.  The
+   rules contributed by the Mail service template remain.
+
+   $ORIGIN example.com.
+
+   @ 3600 IN SOA ns11.example.net. support.example.net. 2017050817 7200
+   1800 1209600 3600
+   @ 3600 IN NS ns11.example.net.
+   @ 3600 IN NS ns12.example.net.
+   @ 1800 IN MX 10 mx1.example.net.
+   www 1800 IN MX 10 mx2.example.net.
+   @ 3600 IN TXT "v=spf1 a include:spf.example.net ~all"
+
 Authors' Addresses
 
-   P Kowalik
+   Pawel Kowalik
    DENIC eG
    Theodor-Stern-Kai 1
    Frankfurt am Main
@@ -4551,23 +4649,23 @@ Authors' Addresses
    URI:   https://denic.de
 
 
-   A Blinn
+   Arnold Blinn
    Email: arnold@arnoldblinn.com
 
 
-   J Kolker
+   Jody Kolker
    GoDaddy Inc.
    14455 N. Hayden Rd. #219
-   Scottsdale,
+   Scottsdale
    United States of America
    Email: jkolker@godaddy.com
    URI:   https://www.godaddy.com
 
 
-   S Kerola
+   Sami Kerola
    Cloudflare, Inc.
    101 Townsend St
-   San Francisco,
+   San Francisco
    United States of America
    Email: kerolasa@cloudflare.com
    URI:   https://cloudflare.com

@@ -225,10 +225,21 @@ named-variable  =  "%" variable-name "%"
 
 template-apex-var =  "@"
                 ; zone-apex / fqdn shorthand; MUST appear alone
-                ; in host/name or pointsTo/data fields
+                ; in host/name, pointsTo or target fields
 
 variable-name   =  1*( ALPHA / DIGIT / "-" / "_" )
                 ; identifier of a template variable
+
+template-string =  *( named-variable / escaped-percent
+                      / template-char )
+                ; string-valued template field that permits
+                ; variables and has no more specific syntax
+
+escaped-percent =  "%%"
+                ; literal "%"
+
+template-char   =  %x00-24 / %x26-10FFFF
+                ; any Unicode code point except "%"
 
 ; ---- Template record field rules ----
 
@@ -810,7 +821,7 @@ The `"templateSpecVersion"` property (see <<template-definition>>) identifies th
 Each template record is an entry that contains a type and several
 other values depending on the type.
 
-Many of these values can contain variables, which are expressed as strings surrounded with `"%"` or special variable `"@"` (See: <<variables>>). Variables are replaced with values when the template is applied.
+Many of these values can contain variables, which are expressed as strings surrounded with `"%"` or special variable `"@"` (See: <<variables>>). Variables are replaced with values when the template is applied. A literal `"%"` is written as `"%%"` (see <<variables>>).
 
 
 Each record MUST contain the following elements unless otherwise specified.
@@ -971,6 +982,8 @@ For TXT record `"data"` contains TXT-DATA <<RFC1035>> in presentation format. Fo
 `"data"` MUST NOT be present in a template record for any Fully Specified or Computed Record Type, which use type-specific data fields defined in this specification.
 
 For a Generic Record Type, this field contains the canonical presentation format of the record, following <<RFC3597>> generic or type-specific encoding.
+
+The value MUST conform to the `template-string` syntax (see <<terminology>>).
 --
 
 [newline=true]
@@ -1110,6 +1123,8 @@ These are desired rules for the SPF TXT record. These rules SHOULD be merged wit
 The value MUST contain only mechanism and modifier terms as defined in <<RFC7208>> Section 5,
 excluding the version prefix (`"v=spf1"`) and the terminating `"all"` qualifier.
 The DNS Provider MUST validate the syntax before merging.
+
+The value MUST conform to the `template-string` syntax (see <<terminology>>).
 --
 
 [newline=true]
@@ -2113,6 +2128,10 @@ Variable expressions are the parameterized parts of a Domain Connect Template. E
 
 Variable expressions MUST conform to `"variable-expression"` syntax (see <<terminology>>).
 
+A template field that permits variables, and for which this document defines no more specific syntax (i.e., `"data"` and `"spfRules"`), MUST conform to `template-string` (see <<terminology>>). Within such a field, a literal `"%"` is written as `"%%"` (`escaped-percent`). Any other `"%"` that is not part of a `named-variable` makes the template invalid. A DNS Provider MUST NOT apply an invalid template.
+
+For example, `"spfRules": "exists:%%{i}._spf.example"` resolves to `exists:%{i}._spf.example`.
+
 [[special-variables]]
 ==== Special and Built-In Variables
 
@@ -2148,9 +2167,9 @@ Only active records (as determined by group filtering, see <<group-filtering>>) 
 
 Variables are only allowed in template fields of type string, therefore the input field values from the template MUST be decoded from JSON string encoding before variable substitution.
 
-Variables are replaced in the template fields in the order they are found. If a variable is not found in the input, the processing MUST fail. After a variable is replaced, only the remaining string is used for further variable substitution.
+Variables and escaped percent signs are replaced in the template fields in the order they are found. Each `escaped-percent` is replaced by a single `"%"`. If a variable is not found in the input, the processing MUST fail. After a variable is replaced, only the remaining string is used for further variable substitution.
 
-The result of the processing MAY still contain strings containing variable expressions coming from Input Values of variable substitution. The processing MUST NOT fail in this case, and the variable expressions MUST be left as is without any further processing.
+The result of the processing MAY still contain strings containing variable expressions and `"%%"` sequences coming from Input Values of variable substitution. The processing MUST NOT fail in this case, and the variable expressions and `"%%"` sequences MUST be left as is without any further processing.
 
 The DNS Provider MUST ignore any request parameter not referenced in the template.
 
@@ -3010,6 +3029,7 @@ The authors wish to thank the following persons for their feedback and suggestio
 === Change from draft-ietf-dconn-domainconnect-04 to -05
 - Clarified that SPF merging drops rules contributed only by a removed or replaced template.
 - Clarified that a group-filtered apply also replaces previously written records without `"groupId"`.
+- Defined `"%%"` as an escape for a literal `"%"` in template fields.
 
 [toc=exclude,numbered=false]
 === Change from draft-ietf-dconn-domainconnect-03 to -04
